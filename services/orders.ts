@@ -1,5 +1,6 @@
 import "server-only";
 
+import { isValidObjectId } from "mongoose";
 import { dbConnect } from "@/lib/mongodb";
 import { OrderModel, ProductModel, toDTO, toDTOs } from "@/models";
 import { effectivePrice } from "@/lib/utils";
@@ -23,7 +24,11 @@ export async function createPendingOrder(
   await dbConnect();
 
   // Fetch every cart product in one round-trip (avoids an N+1 query per line).
-  const productIds = [...new Set(input.items.map((line) => line.productId))];
+  // Guard against non-ObjectId ids (e.g. a stale cart built from demo fixtures)
+  // so Mongoose doesn't throw a raw CastError — those simply won't match.
+  const productIds = [...new Set(input.items.map((line) => line.productId))].filter((id) =>
+    isValidObjectId(id),
+  );
   const products = new Map(
     toDTOs<Product>(await ProductModel.find({ _id: { $in: productIds } }).lean()).map(
       (p) => [p.$id, p] as const,
@@ -88,20 +93,22 @@ export async function markOrderPaid(orderId: string): Promise<void> {
   // Decrement stock for every line in a single round-trip. Each line contributes
   // a decrement plus a clamp so stock never goes negative (mirrors the previous
   // per-item logic, but as one bulkWrite instead of 2×N sequential updates).
-  const stockOps = order.items.flatMap((item) => [
-    {
-      updateOne: {
-        filter: { _id: item.productId },
-        update: { $inc: { stock: -item.qty } },
+  const stockOps = order.items
+    .filter((item) => isValidObjectId(item.productId))
+    .flatMap((item) => [
+      {
+        updateOne: {
+          filter: { _id: item.productId },
+          update: { $inc: { stock: -item.qty } },
+        },
       },
-    },
-    {
-      updateOne: {
-        filter: { _id: item.productId, stock: { $lt: 0 } },
-        update: { $set: { stock: 0 } },
+      {
+        updateOne: {
+          filter: { _id: item.productId, stock: { $lt: 0 } },
+          update: { $set: { stock: 0 } },
+        },
       },
-    },
-  ]);
+    ]);
   if (stockOps.length > 0) {
     try {
       await ProductModel.bulkWrite(stockOps, { ordered: true });
