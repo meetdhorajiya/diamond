@@ -5,6 +5,7 @@ import { dbConnect } from "@/lib/mongodb";
 import { BannerModel, toDTO, toDTOs } from "@/models";
 import { mongoEnabled } from "@/lib/env";
 import { requireAdminApi } from "@/lib/admin/session";
+import { revalidateBanners } from "@/lib/revalidate";
 import { bannerFixtures } from "@/lib/data/fixtures";
 import type { Banner } from "@/types";
 
@@ -82,6 +83,7 @@ export async function POST(req: Request) {
     });
 
     const banner = toDTO<Banner>(created.toObject());
+    revalidateBanners();
     return NextResponse.json({ ok: true, banner });
   } catch (err) {
     console.error("[admin/banners] create failed:", err);

@@ -12,6 +12,9 @@ export const metadata: Metadata = {
   alternates: { canonical: "/categories" },
 };
 
+// ISR: categories change rarely — refresh at most hourly.
+export const revalidate = 3600;
+
 export default async function CategoriesPage() {
   const categories = await getCategories();
 

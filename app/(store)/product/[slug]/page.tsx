@@ -6,6 +6,7 @@ import {
   getProductBySlug,
   getRelatedProducts,
   getProductReviews,
+  getProducts,
 } from "@/services/catalog";
 import { Section, SectionHeading } from "@/components/layout/section";
 import { ProductGrid } from "@/components/product/product-grid";
@@ -18,6 +19,22 @@ import { ProductActions } from "@/features/catalog/product/product-actions";
 import { ReviewsList } from "@/features/catalog/product/reviews-list";
 import { ProductJsonLd } from "@/lib/seo/product-jsonld";
 import { BRAND } from "@/lib/constants";
+
+// ISR: product pages were fully dynamic (a DB round-trip on every view). Cache
+// the rendered page and revalidate every 5 minutes; admin edits bust it on
+// demand via revalidatePath. Live stock is still re-checked at checkout.
+export const revalidate = 300;
+
+/**
+ * Prerender the active catalogue at build time; any other slug (e.g. a product
+ * added later) is rendered on first request and then cached (dynamicParams
+ * defaults to true). Returning an array — even empty — is what enables runtime
+ * ISR caching for this dynamic route.
+ */
+export async function generateStaticParams() {
+  const products = await getProducts({ limit: 100 });
+  return products.map((p) => ({ slug: p.slug }));
+}
 
 interface PageProps {
   params: Promise<{ slug: string }>;

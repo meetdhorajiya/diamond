@@ -22,9 +22,17 @@ export async function createPendingOrder(
 ): Promise<{ orderId: string; orderNo: string; amountPaise: number; total: number }> {
   await dbConnect();
 
+  // Fetch every cart product in one round-trip (avoids an N+1 query per line).
+  const productIds = [...new Set(input.items.map((line) => line.productId))];
+  const products = new Map(
+    toDTOs<Product>(await ProductModel.find({ _id: { $in: productIds } }).lean()).map(
+      (p) => [p.$id, p] as const,
+    ),
+  );
+
   const items: OrderItem[] = [];
   for (const line of input.items) {
-    const product = toDTO<Product>(await ProductModel.findById(line.productId).lean());
+    const product = products.get(line.productId);
     if (!product) {
       throw new Error("A product in your cart is no longer available");
     }
@@ -77,15 +85,28 @@ export async function markOrderPaid(orderId: string): Promise<void> {
     { $set: { paymentStatus: "paid", status: "confirmed" } },
   );
 
-  for (const item of order.items) {
+  // Decrement stock for every line in a single round-trip. Each line contributes
+  // a decrement plus a clamp so stock never goes negative (mirrors the previous
+  // per-item logic, but as one bulkWrite instead of 2×N sequential updates).
+  const stockOps = order.items.flatMap((item) => [
+    {
+      updateOne: {
+        filter: { _id: item.productId },
+        update: { $inc: { stock: -item.qty } },
+      },
+    },
+    {
+      updateOne: {
+        filter: { _id: item.productId, stock: { $lt: 0 } },
+        update: { $set: { stock: 0 } },
+      },
+    },
+  ]);
+  if (stockOps.length > 0) {
     try {
-      await ProductModel.updateOne({ _id: item.productId }, { $inc: { stock: -item.qty } });
-      await ProductModel.updateOne(
-        { _id: item.productId, stock: { $lt: 0 } },
-        { $set: { stock: 0 } },
-      );
+      await ProductModel.bulkWrite(stockOps, { ordered: true });
     } catch (err) {
-      console.error("[orders] stock decrement failed for", item.productId, err);
+      console.error("[orders] stock decrement failed for order", orderId, err);
     }
   }
 }

@@ -6,6 +6,7 @@ import { CategoryModel, ProductModel, toDTO, toDTOs } from "@/models";
 import { mongoEnabled } from "@/lib/env";
 import { productSchema } from "@/lib/validations";
 import { slugify } from "@/lib/utils";
+import { revalidateProduct } from "@/lib/revalidate";
 import type { Category, Product } from "@/types";
 
 export const runtime = "nodejs";
@@ -97,6 +98,7 @@ export async function POST(req: Request) {
     });
 
     const product = toDTO<Product>(created.toObject());
+    revalidateProduct(product?.slug);
     return NextResponse.json({ product }, { status: 201 });
   } catch (err) {
     console.error("[admin/products] create failed", err);

@@ -5,6 +5,7 @@ import { dbConnect } from "@/lib/mongodb";
 import { CmsPageModel, toDTO } from "@/models";
 import { mongoEnabled } from "@/lib/env";
 import { requireAdminApi } from "@/lib/admin/session";
+import { revalidateCmsPage } from "@/lib/revalidate";
 import type { CmsPage } from "@/types";
 
 export const runtime = "nodejs";
@@ -49,6 +50,7 @@ export async function PUT(req: Request) {
       { new: true, upsert: true, setDefaultsOnInsert: true },
     ).lean();
 
+    revalidateCmsPage(input.key);
     return NextResponse.json({ ok: true, page: toDTO<CmsPage>(doc) });
   } catch (err) {
     console.error("[admin/cms] upsert failed:", err);
