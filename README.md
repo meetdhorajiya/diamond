@@ -18,9 +18,8 @@ Developed by **Runiverse-Technologies**.
   - [1. MongoDB Atlas (database)](#1-mongodb-atlas-database)
   - [2. Appwrite (image storage only)](#2-appwrite-image-storage-only)
   - [3. Resend (email OTP)](#3-resend-email-otp)
-  - [4. Razorpay](#4-razorpay)
-  - [5. Install & configure](#5-install--configure)
-  - [6. Provision & seed](#6-provision--seed)
+  - [4. Install & configure](#4-install--configure)
+  - [5. Provision & seed](#5-provision--seed)
 - [Local development](#local-development)
 - [Production build](#production-build)
 - [Deploying to Vercel](#deploying-to-vercel)
@@ -38,8 +37,11 @@ large type, large tap targets (min 48px), high contrast, minimal steps, clear
 labels, and full accessibility (aria labels, keyboard support, visible focus).
 
 Customers browse the catalog, search, add to cart, log in with **email + OTP**,
-and pay with **Razorpay** (prepaid only — no COD). A hidden `/admin` CRM lets
-staff manage products, orders, customers, reviews, banners and CMS pages.
+and check out (prepaid only — no COD). Payment is a **temporary dummy UPI/card
+flow** — there is no payment gateway yet; the customer pays out-of-band to static
+UPI/card details and the order is confirmed immediately (see
+[`docs/payment-flow.md`](docs/payment-flow.md)). A hidden `/admin` CRM lets staff
+manage products, orders, customers, reviews, banners and CMS pages.
 
 ## Tech stack
 
@@ -53,7 +55,7 @@ staff manage products, orders, customers, reviews, banners and CMS pages.
 | Auth | Next.js JWT cookie sessions (access + refresh, via `jose`) |
 | Storage | Appwrite Cloud — image storage only |
 | Email | Resend — login OTP |
-| Payments | Razorpay (Orders + signature verification) |
+| Payments | Dummy UPI/card flow (no gateway — display-only details, immediate confirm) |
 | Validation | Zod |
 | Charts | Recharts (admin dashboard) |
 | Icons | lucide-react |
@@ -72,7 +74,7 @@ talks to a database directly.
 - Shop with faceted filters (category, colour, size, price, rating, stock) and sort
 - Instant search
 - Product detail with gallery, variant selector, price, ratings, related products
-- Cart (persisted, hydration-safe) and prepaid Razorpay checkout
+- Cart (persisted, hydration-safe) and prepaid checkout (dummy UPI/card flow — no gateway)
 - Customer accounts via email OTP; order history with a status tracker
 - Verified-buyer reviews
 - CMS-driven info pages (about, contact, privacy, terms, refund, shipping)
@@ -92,7 +94,6 @@ talks to a database directly.
 - A **MongoDB Atlas** account (free **M0** tier is enough) — or any MongoDB URI
 - An **Appwrite Cloud** account (or a self-hosted instance) — **image storage only**
 - A **Resend** account (for sending OTP emails) — optional in dev
-- A **Razorpay** account (test mode is fine) — optional in dev
 
 ## Environment variables
 
@@ -113,11 +114,18 @@ Variables prefixed with `NEXT_PUBLIC_` are exposed to the browser bundle.
 | `RESEND_API_KEY` | server | no* | Resend API key — sends the login OTP. Omit to use dev-mock OTP. |
 | `EMAIL_FROM` | server | no* | Sender identity `Name <email>` (default `Tebha <onboarding@resend.dev>`). |
 | `AUTH_OTP_SECRET` | server | yes | Long random string used to sign/verify the OTP cookie. |
-| `RAZORPAY_KEY_ID` | server | no* | Razorpay key id (used server-side to create orders). |
-| `RAZORPAY_KEY_SECRET` | server | no* | Razorpay key secret (used to create orders and verify signatures). |
-| `NEXT_PUBLIC_RAZORPAY_KEY_ID` | client | no* | Public copy of the Razorpay key id — safe to expose to the browser checkout. Must match `RAZORPAY_KEY_ID`. |
 | `ADMIN_SESSION_SECRET` | server | yes | Long random string used to sign the admin session cookie. |
 | `NEXT_PUBLIC_SITE_URL` | client | yes | Canonical site URL — absolute links, SEO metadata, emails. |
+| `NEXT_PUBLIC_PAYMENT_UPI_ID` | client | no* | **Dummy payment** — UPI VPA shown on the checkout page. Display only; the server never reads it. |
+| `NEXT_PUBLIC_PAYMENT_UPI_NAME` | client | no* | **Dummy payment** — payee name shown next to the UPI id. Display only. |
+| `NEXT_PUBLIC_PAYMENT_CARD_NUMBER` | client | no* | **Dummy payment** — card number shown on the checkout page. Display only. |
+| `NEXT_PUBLIC_PAYMENT_CARD_EXPIRY` | client | no* | **Dummy payment** — card expiry (MM/YY) shown on the checkout page. Display only. |
+| `NEXT_PUBLIC_PAYMENT_CARD_CVV` | client | no* | **Dummy payment** — card CVV shown on the checkout page. Display only. |
+| `NEXT_PUBLIC_PAYMENT_CARD_NAME` | client | no* | **Dummy payment** — cardholder name shown on the checkout page. Display only. |
+| `RATE_LIMIT_WINDOW_MS` | server | no | Fixed window (ms) for the in-memory per-IP rate limiter in `middleware.ts` (default `60000`). |
+| `RATE_LIMIT_MAX` | server | no | Max requests per window for non-`/api` routes, per IP (default `600`). |
+| `RATE_LIMIT_API_MAX` | server | no | Max requests per window for `/api/*` routes other than auth/checkout, per IP (default `100`). |
+| `RATE_LIMIT_AUTH_MAX` | server | no | Max requests per window for `/api/auth/*` and `/api/checkout/*`, per IP (default `20`). |
 
 *`no*` = optional for local dev (feature runs in mock/disabled mode) but
 **required in production** for that feature to work. See
@@ -148,8 +156,9 @@ See [`docs/env-reference.md`](docs/env-reference.md) for the full reference.
    mongodb+srv://user:pass@cluster0.abcde.mongodb.net/tebha?retryWrites=true&w=majority
    ```
 
-The schema is **code** (`lib/models.ts`) — you do **not** create collections by
-hand. Indexes are ensured by `npm run setup` (see step 6).
+The schema is **code** (the per-entity `models/` directory, re-exported via the
+`models/index.ts` barrel as `@/models`) — you do **not** create collections by
+hand. Indexes are ensured by `npm run setup` (see step 5).
 
 ### 2. Appwrite (image storage only)
 
@@ -182,25 +191,14 @@ The two buckets (`product-images`, `banner-images`) are **auto-created** by
 If you skip Resend, login still works locally using the dev-mock OTP `000000`
 (as long as MongoDB is configured — the verify step upserts the user).
 
-### 4. Razorpay
-
-1. Create an account at <https://razorpay.com> and switch to **Test mode**.
-2. Under **Settings → API Keys**, generate keys. Put the key id in both
-   `RAZORPAY_KEY_ID` and `NEXT_PUBLIC_RAZORPAY_KEY_ID`, and the secret in
-   `RAZORPAY_KEY_SECRET`.
-3. Use Razorpay test cards to complete test payments.
-
-If you skip Razorpay, the storefront works but checkout returns a friendly
-"payments not configured" message.
-
-### 5. Install & configure
+### 4. Install & configure
 
 ```bash
 npm install
 cp .env.example .env   # fill in values — one file, used by Next.js AND the scripts
 ```
 
-### 6. Provision & seed
+### 5. Provision & seed
 
 Run the idempotent setup, then seed demo data:
 
@@ -263,13 +261,13 @@ Every external integration is optional at boot. Feature code checks
 | Missing keys | Behaviour |
 | --- | --- |
 | **Resend** | OTP runs in **mock mode** — the fixed code **`000000`** is accepted and no email is sent. |
-| **MongoDB** | Catalog/CMS reads fall back to bundled **fixtures**; login, checkout and admin data are disabled with a clear message (HTTP 503). The dev admin (`admin@tebha.in` / `admin123`) still works. |
+| **MongoDB** | Catalog/CMS reads fall back to bundled **fixtures**; login, checkout and admin data are disabled with a clear message (HTTP 503) — checkout is gated **only** by `mongoEnabled`. The dev admin (`admin@tebha.in` / `admin123`) still works. |
 | **Appwrite** | Image **upload** returns a clear error; existing image URLs still render. |
-| **Razorpay** | Checkout is disabled and returns a friendly "payments not configured" message (HTTP 503). |
 
 This lets a developer clone the repo and see a working storefront before wiring
 up any third-party account. The flags are `mongoEnabled`, `appwriteStorageEnabled`,
-`emailEnabled`, and `razorpayEnabled` (see `lib/env.ts`).
+and `emailEnabled` (plus `useMockOtp`) — see `lib/env.ts`. There is **no**
+`razorpayEnabled` flag; checkout is gated on `mongoEnabled` alone.
 
 ## Further documentation
 
@@ -277,7 +275,7 @@ up any third-party account. The flags are `mongoEnabled`, `appwriteStorageEnable
 | --- | --- |
 | [`docs/architecture.md`](docs/architecture.md) | System overview, data-flow diagram, cached Mongo connection, edge session refresh, folder structure |
 | [`docs/auth-flow.md`](docs/auth-flow.md) | Email-OTP → JWT-cookie session (access + refresh); middleware refresh; admin auth |
-| [`docs/payment-flow.md`](docs/payment-flow.md) | Razorpay create-order → verify → confirm → decrement stock |
+| [`docs/payment-flow.md`](docs/payment-flow.md) | Dummy UPI/card checkout — create pending order → immediate confirm → decrement stock (no gateway) |
 | [`docs/env-reference.md`](docs/env-reference.md) | Full environment-variable + feature-flag table |
 | [`docs/admin-guide.md`](docs/admin-guide.md) | Non-technical guide to the CRM |
 | [`docs/data-model.md`](docs/data-model.md) | MongoDB/Mongoose collections, fields, indexes, DTO shape |

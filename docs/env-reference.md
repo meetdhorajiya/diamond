@@ -35,7 +35,7 @@ file.
 | `NEXT_PUBLIC_PAYMENT_CARD_EXPIRY` | client | dev-optional | `""` | **Dummy payment** — card expiry (MM/YY) shown on the checkout page. Display only. |
 | `NEXT_PUBLIC_PAYMENT_CARD_CVV` | client | dev-optional | `""` | **Dummy payment** — card CVV shown on the checkout page. Display only. |
 | `NEXT_PUBLIC_PAYMENT_CARD_NAME` | client | dev-optional | `""` | **Dummy payment** — cardholder name shown on the checkout page. Display only. |
-| `RATE_LIMIT_WINDOW_MS` | server | no | `60000` | Rolling window (ms) for the in-memory per-IP rate limiter in `middleware.ts`. |
+| `RATE_LIMIT_WINDOW_MS` | server | no | `60000` | Fixed window (ms) for the in-memory per-IP rate limiter in `middleware.ts`. |
 | `RATE_LIMIT_MAX` | server | no | `600` | Max requests per window for non-`/api` routes (per IP). |
 | `RATE_LIMIT_API_MAX` | server | no | `100` | Max requests per window for `/api/*` routes other than auth/checkout (per IP). |
 | `RATE_LIMIT_AUTH_MAX` | server | no | `20` | Max requests per window for `/api/auth/*` and `/api/checkout/*` (per IP). |

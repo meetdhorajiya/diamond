@@ -124,7 +124,6 @@ features/             Client-side feature modules (hooks + interactive UI)
 
 lib/
   mongodb.ts          Cached Mongoose connection + mongoEnabled
-  models.ts           Mongoose models + toDTO/toDTOs serializers
   session.ts          Customer JWT-cookie session helpers (Node)
   auth-tokens.ts      Edge-safe JWT sign/verify (jose)
   appwrite/server.ts  Appwrite Storage client (images only)
@@ -136,6 +135,8 @@ lib/
   data/               Fixtures used when Mongo is unconfigured
   seo/                Product JSON-LD
 
+models/               Per-entity Mongoose models + index.ts barrel (@/models);
+                      _serialize.ts holds the toDTO/toDTOs serializers
 services/             Server-only data access (catalog, cms, orders, admin-*)
 types/                Shared TypeScript types
 scripts/              setup (indexes + Storage buckets), seed (demo data)

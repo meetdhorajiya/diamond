@@ -1,8 +1,9 @@
 # Data model (MongoDB / Mongoose)
 
 The application database is **MongoDB**, accessed with **Mongoose**. Schemas are
-**code** — the single source of truth is `lib/models.ts`. Collection ids match
-`lib/constants.ts` (`COLLECTIONS`).
+**code** — the single source of truth is the `models/` directory (one file per
+entity, re-exported from `models/index.ts`, imported as `@/models`). Collection
+ids match `lib/constants.ts` (`COLLECTIONS`).
 
 - **Connection:** `dbConnect()` from `lib/mongodb.ts` (cached; see
   [`architecture.md`](architecture.md)). Every DB function calls
@@ -18,7 +19,7 @@ The application database is **MongoDB**, accessed with **Mongoose**. Schemas are
 
 Components expect the field names the app has always used (`$id`, `$createdAt`,
 `$updatedAt`). Services **never** return raw Mongoose docs; they query with
-`.lean()` and map through `toDTO` / `toDTOs` (`lib/models.ts`), which rewrites
+`.lean()` and map through `toDTO` / `toDTOs` (`models/_serialize.ts`), which rewrites
 each document:
 
 | Mongo field | DTO field | Notes |
@@ -219,7 +220,7 @@ compares with `bcrypt.compare` (see `services/admin-auth.ts`). Seeded demo admin
 - Collection ids are the single source of truth in `lib/constants.ts`
   (`COLLECTIONS`) — never hard-code ids elsewhere.
 - Fields mirror the shapes in `types/index.ts`. If you add a field, update the
-  Mongoose schema in `lib/models.ts`, the type in `types/index.ts`, and any Zod
+  Mongoose schema in `models/<entity>.ts`, the type in `types/index.ts`, and any Zod
   schema in `lib/validations.ts` together.
 - Enum sources: order/payment enums come from `ORDER_STATUSES` / `PAYMENT_STATUSES`
   in `lib/constants.ts`, so the model and the UI labels never drift.
