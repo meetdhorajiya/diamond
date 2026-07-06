@@ -1,7 +1,7 @@
 import "server-only";
 
 import { dbConnect } from "@/lib/mongodb";
-import { OrderModel, ProductModel, toDTO, toDTOs } from "@/lib/models";
+import { OrderModel, ProductModel, toDTO, toDTOs } from "@/models";
 import { effectivePrice } from "@/lib/utils";
 import type { AddressInput, CreateOrderInput } from "@/lib/validations";
 import type { Order, OrderItem, Product } from "@/types";
@@ -64,8 +64,8 @@ export async function createPendingOrder(
   return { orderId: doc.$id, orderNo: no, amountPaise: Math.round(total * 100), total };
 }
 
-/** After signature verification: mark paid, confirm, and decrement stock. */
-export async function markOrderPaid(orderId: string, razorpayPaymentId: string): Promise<void> {
+/** Mark the order paid, confirm it, and decrement stock. */
+export async function markOrderPaid(orderId: string): Promise<void> {
   await dbConnect();
   const order = toDTO<Order>(await OrderModel.findById(orderId).lean());
   if (!order) return;
@@ -74,7 +74,7 @@ export async function markOrderPaid(orderId: string, razorpayPaymentId: string):
 
   await OrderModel.updateOne(
     { _id: orderId },
-    { $set: { paymentStatus: "paid", status: "confirmed", razorpayPaymentId } },
+    { $set: { paymentStatus: "paid", status: "confirmed" } },
   );
 
   for (const item of order.items) {
@@ -88,11 +88,6 @@ export async function markOrderPaid(orderId: string, razorpayPaymentId: string):
       console.error("[orders] stock decrement failed for", item.productId, err);
     }
   }
-}
-
-export async function attachRazorpayOrder(orderId: string, razorpayOrderId: string): Promise<void> {
-  await dbConnect();
-  await OrderModel.updateOne({ _id: orderId }, { $set: { razorpayOrderId } });
 }
 
 export async function getOrderById(orderId: string): Promise<Order | null> {

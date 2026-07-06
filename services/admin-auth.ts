@@ -2,7 +2,7 @@ import "server-only";
 
 import bcrypt from "bcryptjs";
 import { dbConnect } from "@/lib/mongodb";
-import { AdminUserModel, toDTO } from "@/lib/models";
+import { AdminUserModel, toDTO } from "@/models";
 import { mongoEnabled } from "@/lib/env";
 import type { AdminSession } from "@/lib/admin/session";
 import type { AdminUser } from "@/types";

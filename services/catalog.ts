@@ -1,32 +1,22 @@
 import "server-only";
 
-import type { FilterQuery, SortOrder } from "mongoose";
 import { dbConnect } from "@/lib/mongodb";
-import { ProductModel, CategoryModel, BannerModel, ReviewModel, toDTO, toDTOs } from "@/lib/models";
+import { ProductModel, CategoryModel, BannerModel, ReviewModel, toDTO, toDTOs } from "@/models";
 import { mongoEnabled } from "@/lib/env";
-import { type SortOption } from "@/lib/constants";
 import {
   productFixtures,
   categoryFixtures,
   bannerFixtures,
   reviewFixtures,
 } from "@/lib/data/fixtures";
-import { effectivePrice } from "@/lib/utils";
 import type { Banner, Category, Product, Review } from "@/types";
 
 export interface ProductFilters {
   q?: string;
   category?: string; // slug
-  color?: string;
-  size?: string;
-  minPrice?: number;
-  maxPrice?: number;
-  inStock?: boolean;
-  minRating?: number;
   trending?: boolean;
   bestSeller?: boolean;
   featured?: boolean;
-  sort?: SortOption;
   limit?: number;
 }
 
@@ -34,7 +24,7 @@ export interface ProductFilters {
 
 function filterFixtures(filters: ProductFilters): Product[] {
   let list = productFixtures.filter((p) => p.status === "active");
-  const { q, category, color, size, minPrice, maxPrice, inStock, minRating } = filters;
+  const { q, category } = filters;
 
   if (q) {
     const needle = q.toLowerCase();
@@ -46,55 +36,11 @@ function filterFixtures(filters: ProductFilters): Product[] {
     );
   }
   if (category) list = list.filter((p) => p.categorySlug === category);
-  if (color) list = list.filter((p) => p.colors.includes(color));
-  if (size) list = list.filter((p) => p.sizes.includes(size));
-  if (typeof minPrice === "number")
-    list = list.filter((p) => effectivePrice(p.price, p.discountPrice) >= minPrice);
-  if (typeof maxPrice === "number")
-    list = list.filter((p) => effectivePrice(p.price, p.discountPrice) <= maxPrice);
-  if (inStock) list = list.filter((p) => p.stock > 0);
-  if (typeof minRating === "number") list = list.filter((p) => p.ratingAvg >= minRating);
   if (filters.trending) list = list.filter((p) => p.trending);
   if (filters.bestSeller) list = list.filter((p) => p.bestSeller);
   if (filters.featured) list = list.filter((p) => p.featured);
 
-  return sortProducts(list, filters.sort);
-}
-
-function sortProducts(list: Product[], sort?: ProductFilters["sort"]): Product[] {
-  const sorted = [...list];
-  switch (sort) {
-    case "price_asc":
-      sorted.sort(
-        (a, b) => effectivePrice(a.price, a.discountPrice) - effectivePrice(b.price, b.discountPrice),
-      );
-      break;
-    case "price_desc":
-      sorted.sort(
-        (a, b) => effectivePrice(b.price, b.discountPrice) - effectivePrice(a.price, a.discountPrice),
-      );
-      break;
-    case "popularity":
-      sorted.sort((a, b) => b.ratingCount - a.ratingCount);
-      break;
-    default: // newest
-      sorted.sort((a, b) => b.$createdAt.localeCompare(a.$createdAt));
-  }
-  return sorted;
-}
-
-/** Map the sort option to a Mongoose sort spec. */
-function sortSpec(sort?: ProductFilters["sort"]): Record<string, SortOrder> {
-  switch (sort) {
-    case "price_asc":
-      return { price: 1 };
-    case "price_desc":
-      return { price: -1 };
-    case "popularity":
-      return { ratingCount: -1 };
-    default:
-      return { createdAt: -1 };
-  }
+  return [...list].sort((a, b) => b.$createdAt.localeCompare(a.$createdAt));
 }
 
 // ---- Public API -------------------------------------------------------------
@@ -107,30 +53,19 @@ export async function getProducts(filters: ProductFilters = {}): Promise<Product
 
   try {
     await dbConnect();
-    const where: FilterQuery<Product> = { status: "active" };
+    const where: Record<string, unknown> = { status: "active" };
     if (filters.q) where.name = { $regex: filters.q, $options: "i" };
     if (filters.category) where.categorySlug = filters.category;
     if (filters.trending) where.trending = true;
     if (filters.bestSeller) where.bestSeller = true;
     if (filters.featured) where.featured = true;
-    if (filters.inStock) where.stock = { $gt: 0 };
 
     const docs = await ProductModel.find(where)
-      .sort(sortSpec(filters.sort))
+      .sort({ createdAt: -1 })
       .limit(filters.limit ?? 60)
       .lean();
 
-    let list = toDTOs<Product>(docs);
-    // Client-side refinement for filters that don't map cleanly to a single query.
-    if (filters.color) list = list.filter((p) => p.colors?.includes(filters.color!));
-    if (filters.size) list = list.filter((p) => p.sizes?.includes(filters.size!));
-    if (typeof filters.minPrice === "number")
-      list = list.filter((p) => effectivePrice(p.price, p.discountPrice) >= filters.minPrice!);
-    if (typeof filters.maxPrice === "number")
-      list = list.filter((p) => effectivePrice(p.price, p.discountPrice) <= filters.maxPrice!);
-    if (typeof filters.minRating === "number")
-      list = list.filter((p) => p.ratingAvg >= filters.minRating!);
-    return list;
+    return toDTOs<Product>(docs);
   } catch (err) {
     console.error("[catalog] getProducts fell back to fixtures:", err);
     return filterFixtures(filters);

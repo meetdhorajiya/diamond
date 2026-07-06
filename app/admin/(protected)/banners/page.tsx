@@ -1,7 +1,7 @@
 import { Images } from "lucide-react";
 
 import { dbConnect } from "@/lib/mongodb";
-import { BannerModel, toDTOs } from "@/lib/models";
+import { BannerModel, toDTOs } from "@/models";
 import { mongoEnabled } from "@/lib/env";
 import { bannerFixtures } from "@/lib/data/fixtures";
 import { Badge } from "@/components/ui/badge";

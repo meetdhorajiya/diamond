@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { dbConnect } from "@/lib/mongodb";
-import { OrderModel, ReviewModel, toDTOs } from "@/lib/models";
+import { OrderModel, ReviewModel, toDTOs } from "@/models";
 import { mongoEnabled } from "@/lib/env";
 import { getSessionUser } from "@/lib/session";
 import { reviewSchema } from "@/lib/validations";

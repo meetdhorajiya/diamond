@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { dbConnect } from "@/lib/mongodb";
-import { ReviewModel, toDTO } from "@/lib/models";
+import { ReviewModel, toDTO } from "@/models";
 import { mongoEnabled } from "@/lib/env";
 import { requireAdminApi } from "@/lib/admin/session";
 import { recomputeProductRating } from "@/services/catalog";

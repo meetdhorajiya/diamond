@@ -5,18 +5,25 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Loader2, MapPin, CreditCard, ShieldCheck, ArrowLeft, CheckCircle2 } from "lucide-react";
+import {
+  Loader2,
+  MapPin,
+  CreditCard,
+  ShieldCheck,
+  ArrowLeft,
+  CheckCircle2,
+  Smartphone,
+  Copy,
+} from "lucide-react";
 import { useSession } from "@/features/auth/session-context";
 import { useAuthModal } from "@/features/auth/auth-modal-context";
 import { useCart, lineKey } from "@/features/cart/cart-store";
 import { AddressForm } from "@/features/checkout/address-form";
-import { useRazorpay } from "@/features/checkout/use-razorpay";
 import { getMyAddress, saveMyAddress } from "@/features/account/customer-data";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import { BRAND } from "@/lib/constants";
 import { formatINR } from "@/lib/utils";
 import type { AddressInput } from "@/lib/validations";
 import type { CartItem } from "@/types";
@@ -24,12 +31,52 @@ import type { CartItem } from "@/types";
 type Step = "address" | "payment";
 
 interface OrderResponse {
-  appwriteOrderId: string;
-  razorpayOrderId: string;
-  amount: number;
-  currency: string;
-  keyId: string;
+  ok: boolean;
+  orderId: string;
   orderNo: string;
+  error?: string;
+}
+
+/**
+ * TEMPORARY dummy payment details (no real gateway). Customers pay to these
+ * static UPI / card details and then place the order. Sourced from the
+ * NEXT_PUBLIC_PAYMENT_* env vars (inlined into the client bundle at build).
+ */
+const PAYMENT = {
+  upiId: process.env.NEXT_PUBLIC_PAYMENT_UPI_ID ?? "",
+  upiName: process.env.NEXT_PUBLIC_PAYMENT_UPI_NAME ?? "",
+  cardNumber: process.env.NEXT_PUBLIC_PAYMENT_CARD_NUMBER ?? "",
+  cardExpiry: process.env.NEXT_PUBLIC_PAYMENT_CARD_EXPIRY ?? "",
+  cardCvv: process.env.NEXT_PUBLIC_PAYMENT_CARD_CVV ?? "",
+  cardName: process.env.NEXT_PUBLIC_PAYMENT_CARD_NAME ?? "",
+};
+
+function CopyRow({ label, value }: { label: string; value: string }) {
+  const copy = React.useCallback(() => {
+    if (!value) return;
+    navigator.clipboard?.writeText(value).then(
+      () => toast.success(`${label} copied`),
+      () => toast.error("Couldn't copy. Please copy it manually."),
+    );
+  }, [label, value]);
+
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2">
+      <div className="min-w-0">
+        <p className="text-xs text-muted-foreground">{label}</p>
+        <p className="truncate font-mono text-sm font-medium">{value || "—"}</p>
+      </div>
+      <button
+        type="button"
+        onClick={copy}
+        disabled={!value}
+        aria-label={`Copy ${label}`}
+        className="shrink-0 rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40"
+      >
+        <Copy className="size-4" />
+      </button>
+    </div>
+  );
 }
 
 function StepBadge({ active, done, index, label }: { active: boolean; done: boolean; index: number; label: string }) {
@@ -89,7 +136,6 @@ export default function CheckoutPage() {
   const router = useRouter();
   const { user, loading: sessionLoading } = useSession();
   const { openLogin } = useAuthModal();
-  const { openCheckout } = useRazorpay();
 
   const items = useCart((s) => s.items);
   const subtotal = useCart((s) => s.subtotal);
@@ -181,81 +227,27 @@ export default function CheckoutPage() {
       });
 
       if (orderRes.status === 503) {
-        toast.error("Online payments aren't available right now. Please try again later.");
-        setPaying(false);
-        return;
-      }
-      if (!orderRes.ok) {
-        const data = (await orderRes.json().catch(() => ({}))) as { error?: string };
-        toast.error(data.error ?? "Could not start checkout. Please try again.");
+        toast.error("Ordering isn't available right now. Please try again later.");
         setPaying(false);
         return;
       }
 
-      const order = (await orderRes.json()) as OrderResponse;
+      const order = (await orderRes.json().catch(() => ({}))) as Partial<OrderResponse>;
 
-      await openCheckout({
-        key: order.keyId,
-        order_id: order.razorpayOrderId,
-        amount: order.amount,
-        currency: order.currency,
-        name: BRAND.name,
-        description: `Order ${order.orderNo}`,
-        prefill: {
-          name: address.fullName,
-          email: user.email,
-          contact: address.mobile,
-        },
-        notes: { orderNo: order.orderNo },
-        theme: { color: "#b5563f" },
-        modal: {
-          ondismiss: () => {
-            setPaying(false);
-            toast.info("Payment cancelled. Your bag is saved.");
-          },
-        },
-        handler: (response) => {
-          void (async () => {
-            try {
-              const verifyRes = await fetch("/api/checkout/verify", {
-                method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                },
-                body: JSON.stringify({
-                  razorpay_order_id: response.razorpay_order_id,
-                  razorpay_payment_id: response.razorpay_payment_id,
-                  razorpay_signature: response.razorpay_signature,
-                  appwriteOrderId: order.appwriteOrderId,
-                }),
-              });
+      if (!orderRes.ok || !order.ok) {
+        toast.error(order.error ?? "Could not place your order. Please try again.");
+        setPaying(false);
+        return;
+      }
 
-              const result = (await verifyRes.json().catch(() => ({}))) as {
-                ok?: boolean;
-                orderNo?: string;
-                error?: string;
-              };
-
-              if (verifyRes.ok && result.ok) {
-                clear();
-                router.push(`/checkout/success?order=${encodeURIComponent(result.orderNo ?? order.orderNo)}`);
-              } else {
-                setPaying(false);
-                toast.error(result.error ?? "We couldn't confirm your payment. Please contact support.");
-              }
-            } catch {
-              setPaying(false);
-              toast.error("Something went wrong confirming your payment. Please contact support.");
-            }
-          })();
-        },
-      });
+      clear();
+      router.push(`/checkout/success?order=${encodeURIComponent(order.orderNo ?? "")}`);
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Could not start checkout.";
+      const message = err instanceof Error ? err.message : "Could not place your order.";
       toast.error(message);
       setPaying(false);
     }
-  }, [user, address, items, openCheckout, clear, router]);
+  }, [user, address, items, clear, router]);
 
   // ---- Render states --------------------------------------------------------
   if (!mounted || sessionLoading) {
@@ -378,9 +370,30 @@ export default function CheckoutPage() {
                 <div className="flex items-start gap-3 rounded-lg bg-secondary/10 p-4">
                   <ShieldCheck className="mt-0.5 size-6 shrink-0 text-secondary-foreground" />
                   <p className="text-base text-muted-foreground">
-                    You&apos;ll pay securely via Razorpay. We accept UPI, cards, net banking and
-                    wallets. Your card details never touch our servers.
+                    Pay {formatINR(amount)} to the UPI ID or card below, then tap{" "}
+                    <span className="font-medium">Place Order</span>. This is a test checkout — no
+                    real charge is made.
                   </p>
+                </div>
+
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2 text-sm font-semibold">
+                    <Smartphone className="size-4 text-primary" /> Pay via UPI
+                  </div>
+                  <CopyRow label="UPI ID" value={PAYMENT.upiId} />
+                  {PAYMENT.upiName && <CopyRow label="Payee name" value={PAYMENT.upiName} />}
+                </div>
+
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2 text-sm font-semibold">
+                    <CreditCard className="size-4 text-primary" /> Pay via Card
+                  </div>
+                  <CopyRow label="Card number" value={PAYMENT.cardNumber} />
+                  <div className="grid grid-cols-2 gap-3">
+                    <CopyRow label="Expiry" value={PAYMENT.cardExpiry} />
+                    <CopyRow label="CVV" value={PAYMENT.cardCvv} />
+                  </div>
+                  {PAYMENT.cardName && <CopyRow label="Name on card" value={PAYMENT.cardName} />}
                 </div>
 
                 <Button
@@ -392,11 +405,11 @@ export default function CheckoutPage() {
                 >
                   {paying ? (
                     <>
-                      <Loader2 className="animate-spin" /> Processing…
+                      <Loader2 className="animate-spin" /> Placing order…
                     </>
                   ) : (
                     <>
-                      <CreditCard className="size-5" /> Pay {formatINR(amount)} with Razorpay
+                      <CreditCard className="size-5" /> Place Order · {formatINR(amount)}
                     </>
                   )}
                 </Button>

@@ -62,7 +62,7 @@ export const orderStatusSchema = z.object({
   status: z.enum(ORDER_STATUSES),
 });
 
-/** Payload the client sends to create a Razorpay order before checkout. */
+/** Payload the client sends to place an order at checkout. */
 export const createOrderSchema = z.object({
   items: z
     .array(
@@ -77,15 +77,6 @@ export const createOrderSchema = z.object({
   address: addressSchema,
 });
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
-
-/** Payload Razorpay returns to the verify endpoint. */
-export const verifyPaymentSchema = z.object({
-  razorpay_order_id: z.string().min(1),
-  razorpay_payment_id: z.string().min(1),
-  razorpay_signature: z.string().min(1),
-  appwriteOrderId: z.string().min(1),
-});
-export type VerifyPaymentInput = z.infer<typeof verifyPaymentSchema>;
 
 export const newsletterSchema = z.object({
   email: z.string().trim().email("Enter a valid email"),

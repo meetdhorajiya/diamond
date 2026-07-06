@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { dbConnect } from "@/lib/mongodb";
-import { CmsPageModel, toDTO } from "@/lib/models";
+import { CmsPageModel, toDTO } from "@/models";
 import { mongoEnabled } from "@/lib/env";
 import { requireAdminApi } from "@/lib/admin/session";
 import type { CmsPage } from "@/types";

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import { requireAdminApi } from "@/lib/admin/session";
 import { dbConnect } from "@/lib/mongodb";
-import { CategoryModel, ProductModel, toDTO } from "@/lib/models";
+import { CategoryModel, ProductModel, toDTO } from "@/models";
 import { mongoEnabled } from "@/lib/env";
 import { productSchema } from "@/lib/validations";
 import { slugify } from "@/lib/utils";

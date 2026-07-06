@@ -47,12 +47,12 @@ const FAQS: Faq[] = [
   {
     question: "What payment methods do you accept?",
     answer:
-      "We accept secure online payments — UPI, credit and debit cards, net banking and popular wallets — through our trusted payment partner Razorpay. Your card and bank details are never stored on our website. Please note we do not offer cash on delivery.",
+      "You can pay by UPI or credit and debit card. The payment details are shown on the checkout screen. Please note we do not offer cash on delivery.",
   },
   {
     question: "Is it safe to pay on your website?",
     answer:
-      "Yes. All payments are processed securely by Razorpay over an encrypted connection. Tebha never sees or stores your full card number or banking password.",
+      "Yes. We only ask for the payment details needed to complete your order and never store your full card number or banking password.",
   },
   {
     question: "How can I track my order?",

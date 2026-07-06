@@ -19,7 +19,7 @@ import {
   BannerModel,
   CmsPageModel,
   AdminUserModel,
-} from "@/lib/models";
+} from "@/models";
 import {
   categoryFixtures,
   productFixtures,

@@ -1,7 +1,7 @@
 import { Star } from "lucide-react";
 
 import { dbConnect } from "@/lib/mongodb";
-import { ProductModel, ReviewModel, toDTOs } from "@/lib/models";
+import { ProductModel, ReviewModel, toDTOs } from "@/models";
 import { mongoEnabled } from "@/lib/env";
 import { reviewFixtures, productFixtures } from "@/lib/data/fixtures";
 import { Badge } from "@/components/ui/badge";

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import { requireAdminApi } from "@/lib/admin/session";
 import { dbConnect } from "@/lib/mongodb";
-import { OrderModel, toDTO } from "@/lib/models";
+import { OrderModel, toDTO } from "@/models";
 import { mongoEnabled } from "@/lib/env";
 import { orderStatusSchema } from "@/lib/validations";
 import type { Order } from "@/types";

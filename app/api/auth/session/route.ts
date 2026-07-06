@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { dbConnect } from "@/lib/mongodb";
-import { UserModel, toDTO } from "@/lib/models";
+import { UserModel, toDTO } from "@/models";
 import { mongoEnabled } from "@/lib/env";
 import { setSession } from "@/lib/session";
 import { OTP_COOKIE, MAX_OTP_ATTEMPTS, readOtp, signOtp, verifyOtpCode } from "@/lib/otp";

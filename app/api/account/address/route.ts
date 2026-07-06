@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { dbConnect } from "@/lib/mongodb";
-import { AddressModel, toDTO } from "@/lib/models";
+import { AddressModel, toDTO } from "@/models";
 import { mongoEnabled } from "@/lib/env";
 import { getSessionUserId } from "@/lib/session";
 import { addressSchema } from "@/lib/validations";

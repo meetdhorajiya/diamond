@@ -26,11 +26,11 @@ import {
   CmsPageModel,
   BannerModel,
   AdminUserModel,
-} from "@/lib/models";
+  type Mdl,
+} from "@/models";
 import { createStorageClient } from "@/lib/appwrite/server";
 import { appwriteStorageEnabled } from "@/lib/env";
 import { BUCKETS, MAX_IMAGE_BYTES } from "@/lib/constants";
-import type { Model } from "mongoose";
 
 if (!process.env.MONGODB_URI || process.env.MONGODB_URI.trim().length === 0) {
   console.error(
@@ -41,8 +41,7 @@ if (!process.env.MONGODB_URI || process.env.MONGODB_URI.trim().length === 0) {
   process.exit(1);
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const models: [string, Model<any>][] = [
+const models: [string, Mdl][] = [
   ["users", UserModel],
   ["addresses", AddressModel],
   ["categories", CategoryModel],

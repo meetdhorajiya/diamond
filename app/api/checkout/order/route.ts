@@ -1,17 +1,20 @@
 import { NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/session";
-import { mongoEnabled, razorpayEnabled, publicEnv } from "@/lib/env";
-import { getRazorpay } from "@/lib/razorpay";
+import { mongoEnabled } from "@/lib/env";
 import { createOrderSchema } from "@/lib/validations";
-import { createPendingOrder, attachRazorpayOrder } from "@/services/orders";
+import { createPendingOrder, markOrderPaid } from "@/services/orders";
 
 export const runtime = "nodejs";
 
-/** Create a pending order + a Razorpay order to charge against. */
+/**
+ * Place an order. Payments are a TEMPORARY dummy flow (no gateway): the customer
+ * pays to the static UPI / card shown at checkout, so we create the order and
+ * confirm it immediately (mark paid + decrement stock).
+ */
 export async function POST(req: Request) {
-  if (!mongoEnabled || !razorpayEnabled) {
+  if (!mongoEnabled) {
     return NextResponse.json(
-      { error: "Payments are not configured. Please try again later." },
+      { error: "Ordering isn't available right now. Please try again later." },
       { status: 503 },
     );
   }
@@ -27,29 +30,13 @@ export async function POST(req: Request) {
   }
 
   try {
-    const { orderId, orderNo, amountPaise } = await createPendingOrder(userId, input);
+    const { orderId, orderNo } = await createPendingOrder(userId, input);
+    // Dummy payment: confirm the order right away (idempotent, decrements stock).
+    await markOrderPaid(orderId);
 
-    const razorpay = getRazorpay();
-    if (!razorpay) throw new Error("Razorpay unavailable");
-    const rzpOrder = await razorpay.orders.create({
-      amount: amountPaise,
-      currency: "INR",
-      receipt: orderNo,
-      notes: { orderId, userId },
-    });
-
-    await attachRazorpayOrder(orderId, rzpOrder.id);
-
-    return NextResponse.json({
-      appwriteOrderId: orderId,
-      razorpayOrderId: rzpOrder.id,
-      amount: amountPaise,
-      currency: "INR",
-      keyId: publicEnv.razorpayKeyId,
-      orderNo,
-    });
+    return NextResponse.json({ ok: true, orderId, orderNo });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Could not start checkout";
+    const message = err instanceof Error ? err.message : "Could not place your order";
     return NextResponse.json({ error: message }, { status: 400 });
   }
 }

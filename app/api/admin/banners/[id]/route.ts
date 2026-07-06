@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { dbConnect } from "@/lib/mongodb";
-import { BannerModel, toDTO } from "@/lib/models";
+import { BannerModel, toDTO } from "@/models";
 import { mongoEnabled } from "@/lib/env";
 import { requireAdminApi } from "@/lib/admin/session";
 import type { Banner } from "@/types";

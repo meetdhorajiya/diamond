@@ -71,15 +71,6 @@ export const ORDER_TRACK_FLOW: OrderStatus[] = [
 export const PAYMENT_STATUSES = ["created", "paid", "failed", "refunded"] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
-export const SORT_OPTIONS = [
-  { value: "newest", label: "Newest" },
-  { value: "price_asc", label: "Price: Low to High" },
-  { value: "price_desc", label: "Price: High to Low" },
-  { value: "popularity", label: "Popularity" },
-] as const;
-
-export type SortOption = (typeof SORT_OPTIONS)[number]["value"];
-
 export const SESSION_COOKIE = "tebha_session"; // customer access JWT
 export const SESSION_REFRESH_COOKIE = "tebha_refresh"; // customer refresh JWT
 export const ADMIN_SESSION_COOKIE = "tebha_admin";

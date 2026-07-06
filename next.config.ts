@@ -20,7 +20,7 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "images.unsplash.com" },
     ],
   },
-  serverExternalPackages: ["mongoose", "node-appwrite", "razorpay", "sharp"],
+  serverExternalPackages: ["mongoose", "node-appwrite", "sharp"],
 };
 
 export default nextConfig;

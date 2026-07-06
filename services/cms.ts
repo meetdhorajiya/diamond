@@ -1,7 +1,7 @@
 import "server-only";
 
 import { dbConnect } from "@/lib/mongodb";
-import { CmsPageModel, toDTO } from "@/lib/models";
+import { CmsPageModel, toDTO } from "@/models";
 import { mongoEnabled } from "@/lib/env";
 import { cmsFixtures } from "@/lib/data/cms-fixtures";
 import type { CmsPage } from "@/types";

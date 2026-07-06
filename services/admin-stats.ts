@@ -1,7 +1,7 @@
 import "server-only";
 
 import { dbConnect } from "@/lib/mongodb";
-import { OrderModel, ProductModel, UserModel, toDTOs } from "@/lib/models";
+import { OrderModel, ProductModel, UserModel, toDTOs } from "@/models";
 import { mongoEnabled } from "@/lib/env";
 import { LOW_STOCK_THRESHOLD } from "@/lib/constants";
 import type { OrderStatus } from "@/lib/constants";

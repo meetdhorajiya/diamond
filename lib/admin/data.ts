@@ -2,7 +2,7 @@ import "server-only";
 
 import { getAdminSession } from "@/lib/admin/session";
 import { dbConnect } from "@/lib/mongodb";
-import { ProductModel, CategoryModel, OrderModel, UserModel, toDTO, toDTOs } from "@/lib/models";
+import { ProductModel, CategoryModel, OrderModel, UserModel, toDTO, toDTOs } from "@/models";
 import type { Category, Order, Product, UserProfile } from "@/types";
 
 /** Guard used by admin server components — throws if not authenticated. */
