@@ -6,7 +6,7 @@ export const BRAND = {
   legalName: "Runiverse Technologies",
   developer: "Runiverse-Technologies",
   description:
-    "Tebha — natural cotton-linen womenswear, thoughtfully made in India since 2023. Soft, breathable, everyday elegance.",
+    "Tebha: natural cotton-linen womenswear, thoughtfully made in India since 2023. Soft, breathable, everyday elegance.",
   instagram: "https://www.instagram.com/tebha_2023",
   supportEmail: "support@tebha.in",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://tebha.in",

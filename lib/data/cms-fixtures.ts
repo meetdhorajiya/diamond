@@ -11,7 +11,7 @@ export const cmsFixtures: Record<string, CmsPage> = {
     ...base,
     key: "about",
     title: "About Tebha",
-    content: `Tebha was founded in 2023 with a simple belief — that everyday clothing should feel as good as it looks.
+    content: `Tebha was founded in 2023 with a simple belief that everyday clothing should feel as good as it looks.
 
 We work with natural cotton-linen fabrics that breathe with you through India's seasons. Every piece is designed for comfort, longevity, and understated elegance, and made by skilled hands with care.
 
@@ -34,7 +34,7 @@ Our support team responds within 24-48 hours, Monday to Saturday.`,
     ...base,
     key: "privacy",
     title: "Privacy Policy",
-    content: `Your privacy matters to us. We collect only the information needed to process your orders — your name and delivery address.
+    content: `Your privacy matters to us. We collect only the information needed to process your orders, such as your name and delivery address.
 
 We never sell your data. Payment information is handled securely and is never stored on our servers.
 

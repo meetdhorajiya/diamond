@@ -10,6 +10,23 @@ export function lineKey(item: Pick<CartItem, "productId" | "size" | "color">): s
   return `${item.productId}::${item.size ?? ""}::${item.color ?? ""}`;
 }
 
+/**
+ * Effective per-line cap. Guards against carts persisted before `maxStock`
+ * existed (or products with a missing/invalid stock), where an undefined cap
+ * would turn quantity maths into NaN and silently drop the item.
+ */
+function stockCap(item: Pick<CartItem, "maxStock">): number {
+  return Number.isFinite(item.maxStock) && (item.maxStock as number) > 0
+    ? (item.maxStock as number)
+    : Infinity;
+}
+
+/** Clamp a requested quantity to the range [1, maxStock]. */
+function clampQty(item: Pick<CartItem, "maxStock">, qty: number): number {
+  const requested = Number.isFinite(qty) ? qty : 1;
+  return Math.max(1, Math.min(requested, stockCap(item)));
+}
+
 interface CartState {
   items: CartItem[];
   addItem: (item: CartItem) => void;
@@ -32,12 +49,12 @@ export const useCart = create<CartState>()(
           const key = lineKey(item);
           const existing = state.items.find((i) => lineKey(i) === key);
           if (existing) {
-            const qty = Math.min(existing.qty + item.qty, item.maxStock);
+            const qty = clampQty(item, existing.qty + item.qty);
             return {
               items: state.items.map((i) => (lineKey(i) === key ? { ...i, qty } : i)),
             };
           }
-          return { items: [...state.items, { ...item, qty: Math.min(item.qty, item.maxStock) }] };
+          return { items: [...state.items, { ...item, qty: clampQty(item, item.qty) }] };
         }),
 
       removeItem: (key) =>
@@ -45,11 +62,9 @@ export const useCart = create<CartState>()(
 
       updateQty: (key, qty) =>
         set((state) => ({
-          items: state.items
-            .map((i) =>
-              lineKey(i) === key ? { ...i, qty: Math.max(1, Math.min(qty, i.maxStock)) } : i,
-            )
-            .filter((i) => i.qty > 0),
+          items: state.items.map((i) =>
+            lineKey(i) === key ? { ...i, qty: clampQty(i, qty) } : i,
+          ),
         })),
 
       clear: () => set({ items: [] }),
@@ -61,7 +76,7 @@ export const useCart = create<CartState>()(
             const key = lineKey(item);
             const existing = map.get(key);
             if (existing) {
-              existing.qty = Math.min(existing.qty + item.qty, item.maxStock);
+              existing.qty = clampQty(existing, existing.qty + item.qty);
             } else {
               map.set(key, { ...item });
             }

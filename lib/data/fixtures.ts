@@ -23,7 +23,7 @@ function makeProduct(p: Partial<Product> & Pick<Product, "$id" | "name" | "slug"
   return {
     ...base,
     description:
-      "Crafted from breathable natural cotton-linen, this piece drapes softly and stays cool all day. Thoughtfully finished with a relaxed, timeless silhouette — everyday elegance, made in India.",
+      "Crafted from breathable natural cotton-linen, this piece drapes softly and stays cool all day. Thoughtfully finished with a relaxed, timeless silhouette. Everyday elegance, made in India.",
     discountPrice: null,
     images: [IMG("photo-1610030469983-98e550d6193c")],
     categorySlug: "kurtas",

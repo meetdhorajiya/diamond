@@ -2,8 +2,14 @@ import "server-only";
 
 import { getAdminSession } from "@/lib/admin/session";
 import { dbConnect } from "@/lib/mongodb";
+import { mongoEnabled } from "@/lib/env";
 import { ProductModel, CategoryModel, OrderModel, UserModel, toDTO, toDTOs } from "@/models";
+import { categoryFixtures } from "@/lib/data/fixtures";
 import type { Category, Order, Product, UserProfile } from "@/types";
+
+/** Built-in categories, used when the DB has none so the admin forms are usable. */
+const fallbackCategories = (): Category[] =>
+  [...categoryFixtures].sort((a, b) => a.order - b.order);
 
 /** Guard used by admin server components — throws if not authenticated. */
 async function assertAdmin(): Promise<void> {
@@ -35,15 +41,21 @@ export async function adminGetProduct(id: string): Promise<Product | null> {
   }
 }
 
-/** Categories for the product-form select. */
+/**
+ * Categories for the product-form select. Falls back to the built-in fixtures
+ * when Mongo is disabled, the query fails, or the collection is empty — so the
+ * admin always has some categories to pick from.
+ */
 export async function adminListCategories(): Promise<Category[]> {
   await assertAdmin();
+  if (!mongoEnabled) return fallbackCategories();
   try {
     await dbConnect();
     const docs = await CategoryModel.find().sort({ order: 1 }).limit(100).lean();
-    return toDTOs<Category>(docs);
+    const categories = toDTOs<Category>(docs);
+    return categories.length > 0 ? categories : fallbackCategories();
   } catch {
-    return [];
+    return fallbackCategories();
   }
 }
 

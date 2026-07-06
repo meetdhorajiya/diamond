@@ -13,7 +13,8 @@ import {
   ArrowLeft,
   CheckCircle2,
   Smartphone,
-  Copy,
+  Lock,
+  FlaskConical,
 } from "lucide-react";
 import { useSession } from "@/features/auth/session-context";
 import { useAuthModal } from "@/features/auth/auth-modal-context";
@@ -24,6 +25,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { formatINR } from "@/lib/utils";
 import type { AddressInput } from "@/lib/validations";
 import type { CartItem } from "@/types";
@@ -38,43 +42,49 @@ interface OrderResponse {
 }
 
 /**
- * TEMPORARY dummy payment details (no real gateway). Customers pay to these
- * static UPI / card details and then place the order. Sourced from the
- * NEXT_PUBLIC_PAYMENT_* env vars (inlined into the client bundle at build).
+ * DUMMY payment presets (no real gateway). The checkout renders a realistic
+ * card/UPI form pre-filled with these test values so the flow looks and feels
+ * like a real payment — but tapping "Pay" simply places the order; nothing is
+ * ever charged. Overridable via the NEXT_PUBLIC_PAYMENT_* env vars (inlined
+ * into the client bundle at build), with safe test-card fallbacks.
  */
 const PAYMENT = {
-  upiId: process.env.NEXT_PUBLIC_PAYMENT_UPI_ID ?? "",
-  upiName: process.env.NEXT_PUBLIC_PAYMENT_UPI_NAME ?? "",
-  cardNumber: process.env.NEXT_PUBLIC_PAYMENT_CARD_NUMBER ?? "",
-  cardExpiry: process.env.NEXT_PUBLIC_PAYMENT_CARD_EXPIRY ?? "",
-  cardCvv: process.env.NEXT_PUBLIC_PAYMENT_CARD_CVV ?? "",
-  cardName: process.env.NEXT_PUBLIC_PAYMENT_CARD_NAME ?? "",
+  cardNumber: process.env.NEXT_PUBLIC_PAYMENT_CARD_NUMBER || "4242 4242 4242 4242",
+  cardExpiry: process.env.NEXT_PUBLIC_PAYMENT_CARD_EXPIRY || "12 / 34",
+  cardCvv: process.env.NEXT_PUBLIC_PAYMENT_CARD_CVV || "123",
+  cardName: process.env.NEXT_PUBLIC_PAYMENT_CARD_NAME || "DEV TESTER",
+  upiId: process.env.NEXT_PUBLIC_PAYMENT_UPI_ID || "devtest@upi",
 };
 
-function CopyRow({ label, value }: { label: string; value: string }) {
-  const copy = React.useCallback(() => {
-    if (!value) return;
-    navigator.clipboard?.writeText(value).then(
-      () => toast.success(`${label} copied`),
-      () => toast.error("Couldn't copy. Please copy it manually."),
-    );
-  }, [label, value]);
+/** Group a card number into 4-digit blocks, capped at 16 digits. */
+function formatCardNumber(raw: string): string {
+  const digits = raw.replace(/\D/g, "").slice(0, 16);
+  return digits.replace(/(.{4})/g, "$1 ").trim();
+}
 
+/** A stylised credit-card preview that mirrors the entered details. */
+function CardPreview({ number, name, expiry }: { number: string; name: string; expiry: string }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2">
-      <div className="min-w-0">
-        <p className="text-xs text-muted-foreground">{label}</p>
-        <p className="truncate font-mono text-sm font-medium">{value || "—"}</p>
+    <div className="relative aspect-[1.586/1] w-full max-w-sm overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-primary to-secondary p-5 text-primary-foreground shadow-lg">
+      <div className="absolute -right-8 -top-8 size-32 rounded-full bg-white/10" aria-hidden />
+      <div className="absolute -bottom-10 -left-6 size-28 rounded-full bg-white/5" aria-hidden />
+      <div className="flex items-center justify-between">
+        <div className="h-8 w-11 rounded-md bg-gold/80" aria-hidden />
+        <span className="text-sm font-semibold italic tracking-wide opacity-90">VISA</span>
       </div>
-      <button
-        type="button"
-        onClick={copy}
-        disabled={!value}
-        aria-label={`Copy ${label}`}
-        className="shrink-0 rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40"
-      >
-        <Copy className="size-4" />
-      </button>
+      <p className="mt-6 font-mono text-lg tracking-[0.2em] tabular-nums sm:text-xl">
+        {number || "•••• •••• •••• ••••"}
+      </p>
+      <div className="mt-5 flex items-end justify-between">
+        <div className="min-w-0">
+          <p className="text-[10px] uppercase tracking-wider opacity-70">Card holder</p>
+          <p className="truncate text-sm font-medium uppercase">{name || "YOUR NAME"}</p>
+        </div>
+        <div className="text-right">
+          <p className="text-[10px] uppercase tracking-wider opacity-70">Expires</p>
+          <p className="font-mono text-sm tabular-nums">{expiry || "MM / YY"}</p>
+        </div>
+      </div>
     </div>
   );
 }
@@ -148,6 +158,14 @@ export default function CheckoutPage() {
   const [address, setAddress] = React.useState<AddressInput | null>(null);
   const [loadingAddress, setLoadingAddress] = React.useState(true);
   const [paying, setPaying] = React.useState(false);
+
+  // Dummy payment form — pre-filled with test values so the flow looks real.
+  const [method, setMethod] = React.useState<"card" | "upi">("card");
+  const [cardNumber, setCardNumber] = React.useState(PAYMENT.cardNumber);
+  const [cardName, setCardName] = React.useState(PAYMENT.cardName);
+  const [cardExpiry, setCardExpiry] = React.useState(PAYMENT.cardExpiry);
+  const [cardCvv, setCardCvv] = React.useState(PAYMENT.cardCvv);
+  const [upiId, setUpiId] = React.useState(PAYMENT.upiId);
 
   // Require login: prompt once the session has resolved.
   React.useEffect(() => {
@@ -368,34 +386,101 @@ export default function CheckoutPage() {
                   </div>
                 )}
 
-                <div className="flex items-start gap-3 rounded-lg bg-secondary/10 p-4">
-                  <ShieldCheck className="mt-0.5 size-6 shrink-0 text-secondary-foreground" />
-                  <p className="text-base text-muted-foreground">
-                    Pay {formatINR(amount)} to the UPI ID or card below, then tap{" "}
-                    <span className="font-medium">Place Order</span>. This is a test checkout — no
-                    real charge is made.
-                  </p>
+                <div className="flex items-start gap-3 rounded-lg border border-gold/40 bg-gold/10 p-4">
+                  <FlaskConical className="mt-0.5 size-6 shrink-0 text-gold" />
+                  <div>
+                    <p className="text-sm font-semibold text-foreground">
+                      Dummy payment for dev-testing
+                    </p>
+                    <p className="mt-0.5 text-sm text-muted-foreground">
+                      This is a simulated gateway. The fields are pre-filled with test details,
+                      so no real card is charged and no money moves.
+                    </p>
+                  </div>
                 </div>
 
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2 text-sm font-semibold">
-                    <Smartphone className="size-4 text-primary" /> Pay via UPI
-                  </div>
-                  <CopyRow label="UPI ID" value={PAYMENT.upiId} />
-                  {PAYMENT.upiName && <CopyRow label="Payee name" value={PAYMENT.upiName} />}
-                </div>
+                <Tabs value={method} onValueChange={(v) => setMethod(v as "card" | "upi")}>
+                  <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="card" className="gap-2">
+                      <CreditCard className="size-4" /> Card
+                    </TabsTrigger>
+                    <TabsTrigger value="upi" className="gap-2">
+                      <Smartphone className="size-4" /> UPI
+                    </TabsTrigger>
+                  </TabsList>
 
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2 text-sm font-semibold">
-                    <CreditCard className="size-4 text-primary" /> Pay via Card
-                  </div>
-                  <CopyRow label="Card number" value={PAYMENT.cardNumber} />
-                  <div className="grid grid-cols-2 gap-3">
-                    <CopyRow label="Expiry" value={PAYMENT.cardExpiry} />
-                    <CopyRow label="CVV" value={PAYMENT.cardCvv} />
-                  </div>
-                  {PAYMENT.cardName && <CopyRow label="Name on card" value={PAYMENT.cardName} />}
-                </div>
+                  <TabsContent value="card" className="space-y-5">
+                    <CardPreview number={cardNumber} name={cardName} expiry={cardExpiry} />
+
+                    <div className="space-y-2">
+                      <Label htmlFor="card-number">Card number</Label>
+                      <Input
+                        id="card-number"
+                        inputMode="numeric"
+                        autoComplete="cc-number"
+                        placeholder="1234 5678 9012 3456"
+                        value={cardNumber}
+                        onChange={(e) => setCardNumber(formatCardNumber(e.target.value))}
+                        className="font-mono tracking-wider tabular-nums"
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="card-name">Name on card</Label>
+                      <Input
+                        id="card-name"
+                        autoComplete="cc-name"
+                        placeholder="Full name"
+                        value={cardName}
+                        onChange={(e) => setCardName(e.target.value)}
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-2">
+                        <Label htmlFor="card-expiry">Expiry</Label>
+                        <Input
+                          id="card-expiry"
+                          inputMode="numeric"
+                          autoComplete="cc-exp"
+                          placeholder="MM / YY"
+                          value={cardExpiry}
+                          onChange={(e) => setCardExpiry(e.target.value)}
+                          className="font-mono tabular-nums"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="card-cvv">CVV</Label>
+                        <Input
+                          id="card-cvv"
+                          inputMode="numeric"
+                          autoComplete="cc-csc"
+                          maxLength={4}
+                          placeholder="•••"
+                          value={cardCvv}
+                          onChange={(e) => setCardCvv(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                          className="font-mono tabular-nums"
+                        />
+                      </div>
+                    </div>
+                  </TabsContent>
+
+                  <TabsContent value="upi" className="space-y-5">
+                    <div className="space-y-2">
+                      <Label htmlFor="upi-id">UPI ID</Label>
+                      <Input
+                        id="upi-id"
+                        autoComplete="off"
+                        placeholder="yourname@bank"
+                        value={upiId}
+                        onChange={(e) => setUpiId(e.target.value)}
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        You’ll be asked to approve the request in your UPI app.
+                      </p>
+                    </div>
+                  </TabsContent>
+                </Tabs>
 
                 <Button
                   type="button"
@@ -406,14 +491,19 @@ export default function CheckoutPage() {
                 >
                   {paying ? (
                     <>
-                      <Loader2 className="animate-spin" /> Placing order…
+                      <Loader2 className="animate-spin" /> Processing payment…
                     </>
                   ) : (
                     <>
-                      <CreditCard className="size-5" /> Place Order · {formatINR(amount)}
+                      <Lock className="size-5" /> Pay {formatINR(amount)}
                     </>
                   )}
                 </Button>
+
+                <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
+                  <ShieldCheck className="size-3.5" /> Secured with 256-bit encryption · Dummy
+                  payment for dev-testing
+                </p>
               </CardContent>
             </Card>
           )}

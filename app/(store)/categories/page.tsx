@@ -8,7 +8,7 @@ import { Section, SectionHeading } from "@/components/layout/section";
 export const metadata: Metadata = {
   title: "Categories",
   description:
-    "Explore Tebha's collections — shop cotton-linen womenswear by category, from everyday kurtas to breezy co-ords.",
+    "Explore Tebha's collections: shop cotton-linen womenswear by category, from everyday kurtas to breezy co-ords.",
   alternates: { canonical: "/categories" },
 };
 

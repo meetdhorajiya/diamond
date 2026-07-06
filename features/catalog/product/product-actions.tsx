@@ -94,7 +94,7 @@ export function ProductActions({ product }: { product: Product }) {
         <p className="text-lg font-semibold text-destructive">Out of stock</p>
       ) : lowStock ? (
         <p className="text-base font-medium text-destructive">
-          Hurry — only {product.stock} left in stock
+          Hurry, only {product.stock} left in stock
         </p>
       ) : (
         <p className="text-base font-medium text-success">In stock</p>

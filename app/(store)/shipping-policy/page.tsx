@@ -6,12 +6,12 @@ import { BRAND } from "@/lib/constants";
 export const metadata: Metadata = {
   title: "Shipping Policy",
   description:
-    "How and when Tebha ships your order — delivery timelines, charges and tracking across India.",
+    "How and when Tebha ships your order: delivery timelines, charges and tracking across India.",
   alternates: { canonical: "/shipping-policy" },
   openGraph: {
     title: `Shipping Policy — ${BRAND.name}`,
     description:
-      "How and when Tebha ships your order — delivery timelines, charges and tracking across India.",
+      "How and when Tebha ships your order: delivery timelines, charges and tracking across India.",
     url: `${BRAND.url}/shipping-policy`,
     type: "website",
   },

@@ -10,12 +10,12 @@ import { BRAND } from "@/lib/constants";
 export const metadata: Metadata = {
   title: "Frequently Asked Questions",
   description:
-    "Answers to common questions about Tebha — shipping, returns, sizing, payments and order tracking.",
+    "Answers to common questions about Tebha: shipping, returns, sizing, payments and order tracking.",
   alternates: { canonical: "/faq" },
   openGraph: {
     title: `FAQ — ${BRAND.name}`,
     description:
-      "Answers to common questions about Tebha — shipping, returns, sizing, payments and order tracking.",
+      "Answers to common questions about Tebha: shipping, returns, sizing, payments and order tracking.",
     url: `${BRAND.url}/faq`,
     type: "website",
   },
@@ -32,7 +32,7 @@ const FAQS: Faq[] = [
   {
     question: "How much does shipping cost?",
     answer:
-      "Shipping charges, if any, are shown clearly at checkout before you pay. There are no hidden fees — the total you see is the total you pay.",
+      "Shipping charges, if any, are shown clearly at checkout before you pay. There are no hidden fees, so the total you see is the total you pay.",
   },
   {
     question: "Can I return or exchange an item?",
@@ -57,7 +57,7 @@ const FAQS: Faq[] = [
   {
     question: "How can I track my order?",
     answer:
-      "Once you are logged in, open the Orders page from your account to see the current status of every order. We also email you updates — including a tracking link — as your parcel moves from packed to shipped to delivered.",
+      "Once you are logged in, open the Orders page from your account to see the current status of every order. We also email you updates, including a tracking link, as your parcel moves from packed to shipped to delivered.",
   },
   {
     question: "How do I contact Tebha for help?",

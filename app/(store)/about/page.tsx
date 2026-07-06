@@ -5,11 +5,11 @@ import { BRAND } from "@/lib/constants";
 
 export const metadata: Metadata = {
   title: "About Us",
-  description: `Learn the Tebha story — natural cotton-linen womenswear, thoughtfully made in India ${BRAND.tagline.toLowerCase()}.`,
+  description: `Learn the Tebha story: natural cotton-linen womenswear, thoughtfully made in India ${BRAND.tagline.toLowerCase()}.`,
   alternates: { canonical: "/about" },
   openGraph: {
     title: `About Us — ${BRAND.name}`,
-    description: `Learn the Tebha story — natural cotton-linen womenswear, thoughtfully made in India ${BRAND.tagline.toLowerCase()}.`,
+    description: `Learn the Tebha story: natural cotton-linen womenswear, thoughtfully made in India ${BRAND.tagline.toLowerCase()}.`,
     url: `${BRAND.url}/about`,
     type: "website",
   },
