@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { z } from "zod";
-import { brevoEnabled } from "@/lib/env";
-import { sendOtpEmail } from "@/lib/brevo";
+import { emailEnabled } from "@/lib/env";
+import { sendOtpEmail } from "@/lib/email";
 import {
   OTP_COOKIE,
   OTP_TTL_MS,
@@ -17,7 +17,7 @@ export const runtime = "nodejs";
 
 const schema = z.object({ email: z.string().trim().toLowerCase().email() });
 
-/** Generate an OTP, store it in a signed cookie, and email it via Brevo. */
+/** Generate an OTP, store it in a signed cookie, and email it via Resend. */
 export async function POST(req: Request) {
   let email: string;
   try {
@@ -35,7 +35,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const mock = !brevoEnabled;
+  const mock = !emailEnabled;
   const code = generateOtp(mock);
   const now = Date.now();
   const cookieValue = signOtp({

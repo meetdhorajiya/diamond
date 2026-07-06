@@ -16,7 +16,7 @@ Developed by **Runiverse-Technologies**.
 - [Environment variables](#environment-variables)
 - [Setup](#setup)
   - [1. Appwrite](#1-appwrite)
-  - [2. Brevo (email OTP)](#2-brevo-email-otp)
+  - [2. Resend (email OTP)](#2-resend-email-otp)
   - [3. Razorpay](#3-razorpay)
   - [4. Install & configure](#4-install--configure)
   - [5. Provision the database](#5-provision-the-database)
@@ -49,7 +49,7 @@ staff manage products, orders, customers, reviews, banners and CMS pages.
 | Styling | Tailwind CSS v4 + shadcn/ui (Radix primitives) |
 | State | Zustand (cart), React Context (session / auth modal) |
 | Backend / data | Appwrite Cloud — Database, Storage, Auth (custom token) |
-| Email | Brevo (transactional API) — login OTP |
+| Email | Resend — login OTP |
 | Payments | Razorpay (Orders + signature verification) |
 | Validation | Zod |
 | Charts | Recharts (admin dashboard) |
@@ -85,7 +85,7 @@ and the customer identity/session layer.
 
 - **Node.js 20+** and npm
 - An **Appwrite Cloud** account (or a self-hosted Appwrite instance)
-- A **Brevo** account (for sending OTP emails) — optional in dev
+- A **Resend** account (for sending OTP emails) — optional in dev
 - A **Razorpay** account (test mode is fine) — optional in dev
 
 ## Environment variables
@@ -102,9 +102,8 @@ Variables prefixed with `NEXT_PUBLIC_` are exposed to the browser bundle.
 | `NEXT_PUBLIC_APPWRITE_PROJECT_ID` | client | yes | Project id — Appwrite Console → your project → **Settings**. |
 | `NEXT_PUBLIC_APPWRITE_DATABASE_ID` | client | yes | Database id used by the app (default `tebha`). `npm run setup` creates it if missing. |
 | `APPWRITE_API_KEY` | server | yes | Privileged API key with **databases + storage + users** scopes. Used by Route Handlers and the setup/seed scripts. Never ship to the client. |
-| `BREVO_API_KEY` | server | no* | Brevo transactional email API key — sends the login OTP. Omit to use dev-mock OTP. |
-| `BREVO_SENDER_EMAIL` | server | no* | Verified sender identity for outbound email (e.g. `no-reply@tebha.in`). |
-| `BREVO_SENDER_NAME` | server | no | Display name on outbound email (default `Tebha`). |
+| `RESEND_API_KEY` | server | no* | Resend API key — sends the login OTP. Omit to use dev-mock OTP. |
+| `EMAIL_FROM` | server | no* | Sender identity `Name <email>` (default `Tebha <onboarding@resend.dev>`). |
 | `AUTH_OTP_SECRET` | server | yes | Long random string used to sign/verify the OTP cookie. |
 | `RAZORPAY_KEY_ID` | server | no* | Razorpay key id (used server-side to create orders). |
 | `RAZORPAY_KEY_SECRET` | server | no* | Razorpay key secret (used to create orders and verify signatures). |
@@ -144,16 +143,17 @@ See [`docs/env-reference.md`](docs/env-reference.md) for the full reference.
 
 The schema is code — you do **not** create collections by hand. See step 5.
 
-### 2. Brevo (email OTP)
+### 2. Resend (email OTP)
 
-1. Create an account at <https://www.brevo.com>.
-2. Verify a **sender** (a domain or a single sender email) under
-   **Senders, Domains & Dedicated IPs**. Put that address in
-   `BREVO_SENDER_EMAIL`.
-3. Create a **transactional API key** under **SMTP & API → API Keys** and put it
-   in `BREVO_API_KEY`.
+1. Create an account at <https://resend.com>.
+2. Create an **API key** at <https://resend.com/api-keys> and put it in
+   `RESEND_API_KEY`.
+3. Set `EMAIL_FROM` as `Name <email>`. The default `Tebha <onboarding@resend.dev>`
+   works with no domain setup, but in **test mode Resend only delivers to your
+   own account email**. To send to any address, **verify a domain** under
+   **Domains** and use a sender on it, e.g. `Tebha <no-reply@tebha.in>`.
 
-If you skip Brevo, login still works locally using the dev-mock OTP `000000`.
+If you skip Resend, login still works locally using the dev-mock OTP `000000`.
 
 ### 3. Razorpay
 
@@ -236,7 +236,7 @@ Every external integration is optional at boot. Feature code checks
 
 | Missing keys | Behaviour |
 | --- | --- |
-| **Brevo** | OTP runs in **mock mode** — the fixed code **`000000`** is accepted and no email is sent. |
+| **Resend** | OTP runs in **mock mode** — the fixed code **`000000`** is accepted and no email is sent. |
 | **Appwrite** | Catalog/CMS reads fall back to bundled **fixtures**; login and checkout are disabled with a clear message. The dev admin (`admin@tebha.in` / `admin123`) still works. |
 | **Razorpay** | Checkout is disabled and returns a friendly "payments not configured" message (HTTP 503). |
 

@@ -1,13 +1,20 @@
 import "server-only";
 
-import { serverEnv, brevoEnabled } from "@/lib/env";
+import { Resend } from "resend";
+import { serverEnv, emailEnabled } from "@/lib/env";
 import { BRAND } from "@/lib/constants";
 
-const BREVO_ENDPOINT = "https://api.brevo.com/v3/smtp/email";
+let client: Resend | null = null;
+
+function getResend(): Resend | null {
+  if (!emailEnabled) return null;
+  if (!client) client = new Resend(serverEnv.resend.apiKey);
+  return client;
+}
 
 /**
- * Send a transactional email via the Brevo REST API.
- * Returns false when Brevo is not configured (caller falls back to dev-mock).
+ * Send a transactional email via Resend.
+ * Returns false when Resend is not configured (caller falls back to dev-mock).
  */
 export async function sendEmail(params: {
   to: string;
@@ -15,27 +22,19 @@ export async function sendEmail(params: {
   html: string;
   text?: string;
 }): Promise<boolean> {
-  if (!brevoEnabled) return false;
+  const resend = getResend();
+  if (!resend) return false;
 
-  const res = await fetch(BREVO_ENDPOINT, {
-    method: "POST",
-    headers: {
-      "api-key": serverEnv.brevo.apiKey,
-      "Content-Type": "application/json",
-      accept: "application/json",
-    },
-    body: JSON.stringify({
-      sender: { email: serverEnv.brevo.senderEmail, name: serverEnv.brevo.senderName },
-      to: [{ email: params.to }],
-      subject: params.subject,
-      htmlContent: params.html,
-      textContent: params.text ?? params.subject,
-    }),
+  const { error } = await resend.emails.send({
+    from: serverEnv.resend.from,
+    to: params.to,
+    subject: params.subject,
+    html: params.html,
+    text: params.text ?? params.subject,
   });
 
-  if (!res.ok) {
-    const detail = await res.text().catch(() => "");
-    console.error("[brevo] send failed:", res.status, detail);
+  if (error) {
+    console.error("[email] Resend send failed:", error);
     return false;
   }
   return true;

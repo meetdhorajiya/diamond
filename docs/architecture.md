@@ -3,7 +3,7 @@
 Tebha is a single Next.js 16 (App Router) application. It has **no separate
 backend service** — server logic runs inside Next.js **Route Handlers**
 (`app/api/**`), and Appwrite Cloud provides the database, file storage, and the
-customer identity/session layer. Brevo sends OTP emails; Razorpay processes
+customer identity/session layer. Resend sends OTP emails; Razorpay processes
 payments.
 
 ## System overview
@@ -15,7 +15,7 @@ payments.
   All admin **writes** go through `app/api/admin/*` Route Handlers protected by
   `requireAdminApi()`.
 - **Route Handlers** (`app/api/**`) — the only place that touches privileged
-  secrets (Appwrite API key, Razorpay secret, Brevo key, signing secrets).
+  secrets (Appwrite API key, Razorpay secret, Resend key, signing secrets).
 - **Appwrite** — Database (catalog, orders, reviews, users…), Storage (product
   & banner images), and Auth (customer identity via **custom tokens**).
 
@@ -33,7 +33,7 @@ payments.
 │ Appwrite Cloud│◄───────────│ Next.js Route Handlers   │                 │
 │  - Database   │  API key   │  (node runtime)          │                 │
 │  - Storage    │  / JWT     │                          │                 │
-│  - Auth       │            │  ├─ /api/auth/otp/request │──► Brevo (email)│
+│  - Auth       │            │  ├─ /api/auth/otp/request │──► Resend(email)│
 └───────────────┘            │  ├─ /api/auth/session     │   OTP delivery  │
         ▲                    │  ├─ /api/checkout/order   │──► Razorpay     │
         │                    │  ├─ /api/checkout/verify  │   Orders + sig  │
@@ -66,7 +66,7 @@ app/
     login/            Email + password login
     (protected)/      Guarded CRM pages (dashboard, products, orders…)
   api/                Route Handlers (all server logic)
-    auth/otp/request  Send OTP (Brevo or mock)
+    auth/otp/request  Send OTP (Resend or mock)
     auth/session      Verify OTP -> Appwrite custom token
     checkout/order    Create pending + Razorpay order
     checkout/verify   Verify signature, confirm, decrement stock
@@ -89,7 +89,7 @@ features/             Client-side feature modules (hooks + interactive UI)
 lib/
   appwrite/           client.ts (browser SDK), server.ts (admin/JWT clients)
   admin/session.ts    Signed admin cookie helpers
-  otp.ts brevo.ts razorpay.ts   Integration helpers
+  otp.ts email.ts razorpay.ts   Integration helpers
   env.ts              Env loader + *Enabled flags (graceful degradation)
   constants.ts utils.ts validations.ts
   data/               Fixtures used when Appwrite is unconfigured

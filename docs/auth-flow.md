@@ -21,7 +21,7 @@ session. Appwrite document permissions secure everything thereafter.
 | OTP request handler | `app/api/auth/otp/request/route.ts` | Generate code, store signed cookie, email it |
 | Session handler (bridge) | `app/api/auth/session/route.ts` | Verify code, find/create Appwrite user, mint custom token |
 | OTP crypto + cookie store | `lib/otp.ts` | HMAC hashing, signing, verification |
-| Email sender | `lib/brevo.ts` | Branded OTP email via Brevo |
+| Email sender | `lib/email.ts` | Branded OTP email via Resend |
 | Client hook | `features/auth/use-otp.ts` | Drives the two-step UI, creates the session |
 
 ### The signed-cookie OTP store
@@ -55,7 +55,7 @@ The signing/hashing key is `AUTH_OTP_SECRET`.
      - Reject if a cookie exists and was issued < 30 s ago (429).
      - code = mock ? "000000" : random 6 digits
      - Set signed cookie tebha_otp { email, hash(code), exp, attempts:0, issued }
-     - If Brevo configured: sendOtpEmail(email, code); else skip (mock)
+     - If Resend configured: sendOtpEmail(email, code); else skip (mock)
      - Respond { ok: true, mock }
 
 2. Client: verifyOtp(code) ──► POST /api/auth/session { email, code }
@@ -91,9 +91,9 @@ touch their own addresses, orders, and reviews.
 - `useAuthModal()` exposes `requireLogin(cb?)` and `withAuth(action)` to run an
   action only when logged in (opening the login modal otherwise).
 
-### Dev-mock (no Brevo)
+### Dev-mock (no Resend)
 
-When `BREVO_API_KEY` / `BREVO_SENDER_EMAIL` are unset, `brevoEnabled` is false
+When `RESEND_API_KEY` is unset, `emailEnabled` is false
 and the request route runs in **mock mode**: the code is the fixed value
 **`000000`**, no email is sent, and the response includes `mock: true` so the UI
 can hint the tester. The verify step is unchanged. This requires Appwrite to be

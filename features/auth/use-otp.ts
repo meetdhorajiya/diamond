@@ -6,7 +6,7 @@ import { account } from "@/lib/appwrite/client";
 type Stage = "email" | "otp";
 
 /**
- * Email-OTP login hook. Requests a code (emailed via Brevo, or dev-mock), then
+ * Email-OTP login hook. Requests a code (emailed via Resend, or dev-mock), then
  * exchanges the verified code for an Appwrite session via the auth bridge.
  */
 export function useOtp(onAuthenticated: () => void | Promise<void>) {

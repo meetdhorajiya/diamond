@@ -3,7 +3,7 @@
  *
  * Every integration is optional at boot. Feature code checks the `*Enabled`
  * flags so the app runs in a dev/mock mode when keys are missing:
- *   - No Brevo keys     -> mock OTP (code "000000"), no email is sent
+ *   - No Resend key     -> mock OTP (code "000000"), no email is sent
  *   - No Razorpay keys  -> checkout is disabled with a clear message
  *   - No Appwrite keys  -> data reads fall back to seed fixtures where possible
  */
@@ -30,10 +30,11 @@ export const MOCK_OTP_CODE = "000000";
 // Guard: never read these from a client component.
 export const serverEnv = {
   appwriteApiKey: process.env.APPWRITE_API_KEY ?? "",
-  brevo: {
-    apiKey: process.env.BREVO_API_KEY ?? "",
-    senderEmail: process.env.BREVO_SENDER_EMAIL ?? "no-reply@tebha.in",
-    senderName: process.env.BREVO_SENDER_NAME ?? "Tebha",
+  resend: {
+    apiKey: process.env.RESEND_API_KEY ?? "",
+    // Resend accepts "Name <email>". onboarding@resend.dev works without a
+    // verified domain (sends to the account owner's address in test mode).
+    from: process.env.EMAIL_FROM ?? "Tebha <onboarding@resend.dev>",
   },
   otpSecret: process.env.AUTH_OTP_SECRET ?? "dev-insecure-otp-secret-change-me",
   razorpayKeySecret: process.env.RAZORPAY_KEY_SECRET ?? "",
@@ -41,17 +42,17 @@ export const serverEnv = {
 };
 
 export const appwriteServerEnabled = bool(serverEnv.appwriteApiKey) && appwritePublicEnabled;
-export const brevoEnabled = bool(serverEnv.brevo.apiKey, serverEnv.brevo.senderEmail);
+export const emailEnabled = bool(serverEnv.resend.apiKey);
 export const razorpayEnabled = bool(publicEnv.razorpayKeyId, serverEnv.razorpayKeySecret);
 
-/** True when the OTP flow should use the mock code (Brevo not configured). */
-export const useMockOtp = !brevoEnabled;
+/** True when the OTP flow should use the mock code (email not configured). */
+export const useMockOtp = !emailEnabled;
 
 /** Human-readable integration status, logged once at server boot. */
 export function integrationStatus() {
   return {
     appwrite: appwriteServerEnabled ? "live" : appwritePublicEnabled ? "public-only" : "mock",
-    brevo: brevoEnabled ? "live" : "mock",
+    email: emailEnabled ? "live" : "mock",
     razorpay: razorpayEnabled ? "live" : "disabled",
   };
 }

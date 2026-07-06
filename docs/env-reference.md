@@ -23,9 +23,8 @@ via `dotenv/config`). Keep both files in sync.
 | `NEXT_PUBLIC_APPWRITE_PROJECT_ID` | client | yes | `""` | Appwrite project id (Console → Project → Settings). |
 | `NEXT_PUBLIC_APPWRITE_DATABASE_ID` | client | yes | `tebha` | App database id. `npm run setup` creates it if missing. |
 | `APPWRITE_API_KEY` | server | yes | `""` | Privileged API key with databases + storage + users scopes. Used by Route Handlers and setup/seed scripts. |
-| `BREVO_API_KEY` | server | dev-optional | `""` | Brevo transactional email API key (sends login OTP). Unset ⇒ mock OTP `000000`, no email. |
-| `BREVO_SENDER_EMAIL` | server | dev-optional | `no-reply@tebha.in` | Verified Brevo sender identity for outbound email. |
-| `BREVO_SENDER_NAME` | server | no | `Tebha` | Display name on outbound email. |
+| `RESEND_API_KEY` | server | dev-optional | `""` | Resend API key (sends login OTP). Unset ⇒ mock OTP `000000`, no email. |
+| `EMAIL_FROM` | server | dev-optional | `Tebha <onboarding@resend.dev>` | Sender identity `Name <email>`. `onboarding@resend.dev` needs no domain (test mode delivers only to the account owner). |
 | `AUTH_OTP_SECRET` | server | yes | `dev-insecure-otp-secret-change-me` | Signs/verifies the OTP cookie (HMAC key). Set a long random string in production. |
 | `RAZORPAY_KEY_ID` | server | dev-optional | `""` | Razorpay key id, used server-side to create orders. |
 | `RAZORPAY_KEY_SECRET` | server | dev-optional | `""` | Razorpay key secret, used to create orders and verify signatures. |
@@ -41,7 +40,7 @@ via `dotenv/config`). Keep both files in sync.
 | --- | --- | --- |
 | `appwritePublicEnabled` | project id + endpoint set | Browser Appwrite SDK inert |
 | `appwriteServerEnabled` | `APPWRITE_API_KEY` set **and** public enabled | Data reads fall back to fixtures; login/checkout return 503 |
-| `brevoEnabled` | `BREVO_API_KEY` + `BREVO_SENDER_EMAIL` set | OTP uses mock code `000000` (`useMockOtp = true`) |
+| `emailEnabled` | `RESEND_API_KEY` set | OTP uses mock code `000000` (`useMockOtp = true`) |
 | `razorpayEnabled` | `NEXT_PUBLIC_RAZORPAY_KEY_ID` + `RAZORPAY_KEY_SECRET` set | Checkout disabled (503) |
 
 `integrationStatus()` reports each integration as `live` / `mock` /
