@@ -28,7 +28,7 @@ export const addressSchema = z.object({
 export type AddressInput = z.infer<typeof addressSchema>;
 
 export const reviewSchema = z.object({
-  rating: z.coerce.number().int().min(1, "Please select a rating").max(5),
+  rating: z.number().int().min(1, "Please select a rating").max(5),
   title: z.string().trim().max(120).optional().or(z.literal("")),
   body: z.string().trim().min(4, "Please write a short review").max(1000),
 });
