@@ -17,6 +17,7 @@ file.
 - **yes** — the app cannot function correctly without it.
 - **dev-optional** — may be omitted locally (the feature degrades to a mock or
   disabled state), but is **required in production** for that feature.
+- **no** — a purely optional override with a sensible built-in default.
 
 | Variable | Scope | Required? | Default (if unset) | Description |
 | --- | --- | --- | --- | --- |
@@ -28,9 +29,16 @@ file.
 | `RESEND_API_KEY` | server | dev-optional | `""` | Resend API key (sends login OTP). Unset ⇒ mock OTP `000000`, no email. |
 | `EMAIL_FROM` | server | dev-optional | `Tebha <onboarding@resend.dev>` | Sender identity `Name <email>`. `onboarding@resend.dev` needs no domain (test mode delivers only to the account owner). |
 | `AUTH_OTP_SECRET` | server | yes | `dev-insecure-otp-secret-change-me` | Signs/verifies the OTP cookie (HMAC key). Set a long random string in production. |
-| `RAZORPAY_KEY_ID` | server | dev-optional | `""` | Razorpay key id, used server-side to create orders. |
-| `RAZORPAY_KEY_SECRET` | server | dev-optional | `""` | Razorpay key secret, used to create orders and verify signatures. |
-| `NEXT_PUBLIC_RAZORPAY_KEY_ID` | client | dev-optional | `""` | Public copy of the Razorpay key id for the browser checkout. Must equal `RAZORPAY_KEY_ID`. |
+| `NEXT_PUBLIC_PAYMENT_UPI_ID` | client | dev-optional | `""` | **Dummy payment** — UPI VPA shown on the checkout page for out-of-band payment. Display only; no gateway. |
+| `NEXT_PUBLIC_PAYMENT_UPI_NAME` | client | dev-optional | `""` | **Dummy payment** — payee name shown next to the UPI id. Display only. |
+| `NEXT_PUBLIC_PAYMENT_CARD_NUMBER` | client | dev-optional | `""` | **Dummy payment** — card number shown on the checkout page. Display only; no gateway. |
+| `NEXT_PUBLIC_PAYMENT_CARD_EXPIRY` | client | dev-optional | `""` | **Dummy payment** — card expiry (MM/YY) shown on the checkout page. Display only. |
+| `NEXT_PUBLIC_PAYMENT_CARD_CVV` | client | dev-optional | `""` | **Dummy payment** — card CVV shown on the checkout page. Display only. |
+| `NEXT_PUBLIC_PAYMENT_CARD_NAME` | client | dev-optional | `""` | **Dummy payment** — cardholder name shown on the checkout page. Display only. |
+| `RATE_LIMIT_WINDOW_MS` | server | no | `60000` | Rolling window (ms) for the in-memory per-IP rate limiter in `middleware.ts`. |
+| `RATE_LIMIT_MAX` | server | no | `600` | Max requests per window for non-`/api` routes (per IP). |
+| `RATE_LIMIT_API_MAX` | server | no | `100` | Max requests per window for `/api/*` routes other than auth/checkout (per IP). |
+| `RATE_LIMIT_AUTH_MAX` | server | no | `20` | Max requests per window for `/api/auth/*` and `/api/checkout/*` (per IP). |
 | `ADMIN_SESSION_SECRET` | server | yes | `dev-insecure-admin-secret-change-me` | Signs the admin session cookie (HMAC key). Set a long random string in production. |
 | `NEXT_PUBLIC_SITE_URL` | client | yes | `http://localhost:3000` | Canonical site URL — absolute links, SEO metadata, emails. |
 
@@ -44,10 +52,15 @@ true only when **all** of its keys are set to a non-empty value:
 | `mongoEnabled` | `MONGODB_URI` set | Catalog/CMS reads fall back to bundled **fixtures**; auth/checkout/admin data routes return **503** |
 | `appwriteStorageEnabled` | `APPWRITE_API_KEY` **and** `NEXT_PUBLIC_APPWRITE_PROJECT_ID` set | Image upload returns a clear error; existing image URLs still render |
 | `emailEnabled` | `RESEND_API_KEY` set | OTP uses mock code `000000` (`useMockOtp = true`), no email sent |
-| `razorpayEnabled` | `NEXT_PUBLIC_RAZORPAY_KEY_ID` **and** `RAZORPAY_KEY_SECRET` set | Checkout disabled (503) |
 
 `integrationStatus()` reports each integration as `live` / `fixtures` / `mock` /
 `disabled` and is logged once at server boot.
+
+> **Payments are a dummy flow.** There is **no payment gateway**. Checkout is
+> gated only by `mongoEnabled` (503 when Mongo is unconfigured); the customer pays
+> out-of-band using the static UPI/card details from the `NEXT_PUBLIC_PAYMENT_*`
+> variables, and the order is confirmed immediately. See
+> [`payment-flow.md`](payment-flow.md).
 
 > **Note:** the old `appwritePublicEnabled` / `appwriteServerEnabled` flags are
 > **gone**. Data availability is now governed solely by `mongoEnabled`;

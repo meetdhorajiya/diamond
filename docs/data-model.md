@@ -138,10 +138,8 @@ Indexes: unique `slug`, unique `sku`, `categoryId`, `categorySlug`, `trending`,
 | `total` | number | R |
 | `status` | enum | `ORDER_STATUSES`, def `pending`, indexed |
 | `paymentStatus` | enum | `PAYMENT_STATUSES`, def `created`, indexed |
-| `razorpayOrderId` | string | indexed |
-| `razorpayPaymentId` | string | |
 
-Indexes: `userId`, unique `orderNo`, `status`, `paymentStatus`, `razorpayOrderId`.
+Indexes: `userId`, unique `orderNo`, `status`, `paymentStatus`.
 
 **Embedded `items[]`** (sub-schema, no own `_id`):
 

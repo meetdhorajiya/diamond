@@ -85,8 +85,6 @@ export interface Order extends AppwriteDoc {
   address: Omit<Address, keyof AppwriteDoc | "userId">;
   status: OrderStatus;
   paymentStatus: PaymentStatus;
-  razorpayOrderId?: string;
-  razorpayPaymentId?: string;
 }
 
 export interface Review extends AppwriteDoc {

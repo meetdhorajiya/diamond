@@ -3,8 +3,9 @@
 Tebha is a single Next.js 16 (App Router) application, and **Next.js is the only
 backend**. Server logic runs inside Next.js **Route Handlers** (`app/api/**`)
 and Server Components; the data store is **MongoDB** (accessed with Mongoose).
-Appwrite provides **image Storage only**. Resend sends OTP emails; Razorpay
-processes payments.
+Appwrite provides **image Storage only**. Resend sends OTP emails. There is **no
+payment gateway** — checkout uses a **temporary dummy UPI/card flow** (see
+[`payment-flow.md`](payment-flow.md)).
 
 ## System overview
 
@@ -15,8 +16,8 @@ processes payments.
   All admin **writes** go through `app/api/admin/*` Route Handlers protected by
   `requireAdminApi()`.
 - **Route Handlers** (`app/api/**`) — the only place that touches privileged
-  secrets (Mongo URI, Razorpay secret, Resend key, session/OTP/admin signing
-  secrets, Appwrite Storage key).
+  secrets (Mongo URI, Resend key, session/OTP/admin signing secrets, Appwrite
+  Storage key).
 - **MongoDB** — the application database (catalog, orders, reviews, users,
   addresses, CMS, banners, admin users), read/written via **Mongoose** models.
 - **Appwrite Storage** — product & banner images only. Images are stored as
@@ -39,14 +40,17 @@ processes payments.
                         │        (node runtime, secrets) │
                         └──────────────┬────────────────┘
                                        │
-        ┌───────────────┬──────────────┼───────────────┬──────────────────┐
-        ▼               ▼              ▼               ▼                  ▼
-┌───────────────┐ ┌───────────┐ ┌─────────────┐ ┌───────────┐   /api/auth/otp/*
-│   MongoDB     │ │ Appwrite  │ │   Resend    │ │ Razorpay  │   /api/auth/session
-│  (Mongoose)   │ │  Storage  │ │  OTP email  │ │ Orders +  │   /api/checkout/*
-│  app database │ │  images   │ │             │ │ signature │   /api/reviews
-└───────────────┘ └───────────┘ └─────────────┘ └───────────┘   /api/admin/*
+        ┌───────────────┬──────────────┼─────────────────────────────────┐
+        ▼               ▼              ▼                                   ▼
+┌───────────────┐ ┌───────────┐ ┌─────────────┐                  /api/auth/otp/*
+│   MongoDB     │ │ Appwrite  │ │   Resend    │                  /api/auth/session
+│  (Mongoose)   │ │  Storage  │ │  OTP email  │                  /api/checkout/*
+│  app database │ │  images   │ │             │                  /api/reviews
+└───────────────┘ └───────────┘ └─────────────┘                  /api/admin/*
 ```
+
+No external payment gateway sits in this diagram — orders are confirmed by the
+in-app dummy payment flow, entirely inside Next.js + MongoDB.
 
 - **Every** request to privileged data goes through Next.js. The browser never
   talks to MongoDB or Appwrite's database — there is **no browser Appwrite SDK**
@@ -77,6 +81,15 @@ always seeing a valid session while access tokens stay short-lived (30 min).
 Token primitives live in `lib/auth-tokens.ts` (edge-safe `jose`, no
 `server-only`), and the Node-side wrappers in `lib/session.ts`.
 
+The same middleware also applies **global per-IP rate limiting** via
+`lib/rate-limit.ts` — an in-memory fixed-window limiter. Requests are bucketed by
+client IP into tiers: `/api/auth/*` and `/api/checkout/*` share the strictest cap
+(`RATE_LIMIT_AUTH_MAX`, default 20/min), other `/api/*` routes use
+`RATE_LIMIT_API_MAX` (default 100/min), and everything else uses `RATE_LIMIT_MAX`
+(default 600/min), all over a `RATE_LIMIT_WINDOW_MS` window (default 60 000 ms).
+Over-limit requests receive **HTTP 429** with a `Retry-After` header. Because the
+window state is in memory, counts are **per-instance** and reset on redeploy.
+
 ## Folder structure
 
 ```
@@ -91,13 +104,12 @@ app/
   api/                Route Handlers (all server logic)
     auth/otp/request  Send OTP (Resend or mock)
     auth/session      Verify OTP -> upsert Mongo user -> set JWT cookies
-    checkout/order    Create pending + Razorpay order
-    checkout/verify   Verify signature, confirm, decrement stock
+    checkout/order    Create pending order + confirm it (dummy payment)
     reviews           Verified-buyer reviews
     admin/*           Admin CRUD (guarded)
   layout.tsx          Root layout + metadata
   globals.css         Tailwind v4 tokens & theme
-middleware.ts         Edge silent session refresh (access <- refresh)
+middleware.ts         Edge silent session refresh + global per-IP rate limiting
 
 components/
   ui/                 shadcn/ui primitives (Button, Input, Dialog, …)
@@ -107,7 +119,7 @@ features/             Client-side feature modules (hooks + interactive UI)
   auth/               useOtp, session-context, auth-modal-context
   cart/               Zustand cart store
   catalog/            hero, category strip, search, filters, product actions
-  checkout/           address form, useRazorpay
+  checkout/           address form, dummy UPI/card payment UI
   orders/ reviews/ admin/ account/
 
 lib/
@@ -117,7 +129,8 @@ lib/
   auth-tokens.ts      Edge-safe JWT sign/verify (jose)
   appwrite/server.ts  Appwrite Storage client (images only)
   admin/session.ts    Signed admin cookie helpers
-  otp.ts email.ts razorpay.ts   Integration helpers
+  otp.ts email.ts     Integration helpers
+  rate-limit.ts       In-memory fixed-window per-IP limiter (used by middleware)
   env.ts              Env loader + *Enabled flags (graceful degradation)
   constants.ts utils.ts validations.ts
   data/               Fixtures used when Mongo is unconfigured

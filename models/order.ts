@@ -27,8 +27,6 @@ export interface OrderDoc {
   total: number;
   status: string;
   paymentStatus: string;
-  razorpayOrderId?: string;
-  razorpayPaymentId?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -70,8 +68,6 @@ const orderSchema = new Schema(
       default: "created",
       index: true,
     },
-    razorpayOrderId: { type: String, index: true },
-    razorpayPaymentId: String,
   },
   { timestamps: true },
 );

@@ -146,18 +146,6 @@ export default async function AdminOrderDetailPage({
                 <span className="text-muted-foreground">Status</span>
                 <span className="capitalize">{order.paymentStatus}</span>
               </div>
-              {order.razorpayOrderId ? (
-                <div className="flex justify-between gap-4">
-                  <span className="text-muted-foreground">Razorpay order</span>
-                  <span className="truncate font-mono text-xs">{order.razorpayOrderId}</span>
-                </div>
-              ) : null}
-              {order.razorpayPaymentId ? (
-                <div className="flex justify-between gap-4">
-                  <span className="text-muted-foreground">Payment id</span>
-                  <span className="truncate font-mono text-xs">{order.razorpayPaymentId}</span>
-                </div>
-              ) : null}
             </CardContent>
           </Card>
         </div>
