@@ -61,31 +61,38 @@ const imagePerms = [
   Permission.delete(Role.label("admin")),
 ];
 
-/** Create a bucket, treating "already exists" (409) as success. */
+/**
+ * Idempotently ensure a bucket exists. We check first and only create when
+ * missing — Appwrite validates the plan's bucket quota BEFORE it detects a
+ * duplicate id, so a blind createBucket on an existing bucket fails with a
+ * "limit reached" error on capped plans. Checking first also lets several
+ * logical buckets share one id (see BUCKETS) without a redundant create.
+ */
 async function ensureBucket(storage: Storage, bucketId: string, name: string): Promise<void> {
   try {
-    await storage.createBucket({
-      bucketId,
-      name,
-      permissions: imagePerms,
-      fileSecurity: false,
-      enabled: true,
-      maximumFileSize: MAX_IMAGE_BYTES,
-      allowedFileExtensions: imageExts,
-      compression: Compression.None,
-      encryption: false,
-      antivirus: true,
-    });
-    console.log(`  + bucket: ${bucketId}`);
+    await storage.getBucket({ bucketId });
+    console.log(`  = bucket: ${bucketId} (exists)`);
+    return;
   } catch (err) {
     const code = (err as { code?: number }).code;
     const type = (err as { type?: string }).type ?? "";
-    if (code === 409 || type.includes("already_exists") || type.includes("_already_exists")) {
-      console.log(`  = bucket: ${bucketId} (exists)`);
-      return;
-    }
-    throw err;
+    const missing = code === 404 || type.includes("not_found");
+    if (!missing) throw err;
   }
+
+  await storage.createBucket({
+    bucketId,
+    name,
+    permissions: imagePerms,
+    fileSecurity: false,
+    enabled: true,
+    maximumFileSize: MAX_IMAGE_BYTES,
+    allowedFileExtensions: imageExts,
+    compression: Compression.None,
+    encryption: false,
+    antivirus: true,
+  });
+  console.log(`  + bucket: ${bucketId}`);
 }
 
 async function setup(): Promise<void> {

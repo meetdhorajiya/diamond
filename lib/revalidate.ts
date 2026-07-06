@@ -21,6 +21,19 @@ function safeRevalidate(path: string): void {
   }
 }
 
+/**
+ * Bust the entire storefront tree. Used when the emergency freeze (maintenance
+ * mode) is toggled so every cached store page re-renders through the layout
+ * gate and immediately shows — or clears — the maintenance screen.
+ */
+export function revalidateStore(): void {
+  try {
+    revalidatePath("/", "layout");
+  } catch (err) {
+    console.error("[revalidate] store layout failed", err);
+  }
+}
+
 /** Catalog-driven storefront listings (home, shop, categories). */
 export function revalidateCatalog(): void {
   safeRevalidate("/");

@@ -3,6 +3,7 @@ import { getSessionUserId } from "@/lib/session";
 import { mongoEnabled } from "@/lib/env";
 import { createOrderSchema } from "@/lib/validations";
 import { createPendingOrder, markOrderPaid } from "@/services/orders";
+import { getSiteSettings } from "@/services/settings";
 
 export const runtime = "nodejs";
 
@@ -17,6 +18,13 @@ export async function POST(req: Request) {
       { error: "Ordering isn't available right now. Please try again later." },
       { status: 503 },
     );
+  }
+
+  // Emergency freeze: block new orders while the store is offline, even for a
+  // checkout page that was already open when the admin flipped the switch.
+  const { maintenanceMode, maintenanceMessage } = await getSiteSettings();
+  if (maintenanceMode) {
+    return NextResponse.json({ error: maintenanceMessage }, { status: 503 });
   }
 
   const userId = await getSessionUserId();

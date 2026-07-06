@@ -10,6 +10,7 @@ import {
   Star,
   FileText,
   Images,
+  Siren,
   type LucideIcon,
 } from "lucide-react";
 
@@ -30,6 +31,7 @@ export const ADMIN_NAV: NavItem[] = [
   { href: "/admin/reviews", label: "Reviews", icon: Star },
   { href: "/admin/cms", label: "CMS", icon: FileText },
   { href: "/admin/banners", label: "Banners", icon: Images },
+  { href: "/admin/settings", label: "Site Status", icon: Siren },
 ];
 
 function isActive(pathname: string, href: string): boolean {

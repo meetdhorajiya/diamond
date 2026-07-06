@@ -1,6 +1,9 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
+import { TriangleAlert } from "lucide-react";
 
 import { getAdminSession } from "@/lib/admin/session";
+import { getSiteSettings } from "@/services/settings";
 import { AdminSidebar } from "@/features/admin/sidebar";
 import { MobileSidebar } from "@/features/admin/mobile-sidebar";
 import { LogoutButton } from "@/features/admin/logout-button";
@@ -23,6 +26,8 @@ export default async function AdminProtectedLayout({
 }) {
   const session = await getAdminSession();
   if (!session) redirect("/admin/login");
+
+  const { maintenanceMode } = await getSiteSettings();
 
   return (
     <div className="flex min-h-dvh">
@@ -50,6 +55,19 @@ export default async function AdminProtectedLayout({
             <LogoutButton />
           </div>
         </header>
+
+        {maintenanceMode && (
+          <Link
+            href="/admin/settings"
+            className="flex items-center gap-2 bg-destructive px-4 py-2.5 text-sm font-medium text-destructive-foreground transition-opacity hover:opacity-90 md:px-6"
+          >
+            <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
+            <span>
+              The storefront is frozen — customers can&apos;t shop.{" "}
+              <span className="underline underline-offset-2">Bring it back online</span>
+            </span>
+          </Link>
+        )}
 
         <main className="flex-1 px-4 py-6 md:px-6 md:py-8">{children}</main>
       </div>

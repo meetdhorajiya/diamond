@@ -16,3 +16,4 @@ export * from "./review";
 export * from "./cms";
 export * from "./banner";
 export * from "./admin-user";
+export * from "./settings";

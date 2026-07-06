@@ -30,7 +30,10 @@ export const COLLECTIONS = {
 /** Appwrite storage bucket ids. */
 export const BUCKETS = {
   productImages: "product-images",
-  bannerImages: "banner-images",
+  // Appwrite Cloud's free plan caps the number of buckets, so product + banner
+  // images share the single "product-images" bucket. Split back out to a
+  // dedicated "banner-images" bucket once on a plan that allows a second one.
+  bannerImages: "product-images",
 } as const;
 
 export const MAX_PRODUCT_IMAGES = 5;
@@ -75,3 +78,13 @@ export const SESSION_COOKIE = "tebha_session"; // customer access JWT
 export const SESSION_REFRESH_COOKIE = "tebha_refresh"; // customer refresh JWT
 export const ADMIN_SESSION_COOKIE = "tebha_admin";
 export const GUEST_CART_KEY = "tebha_guest_cart";
+
+/** Singleton key for the global site-settings document. */
+export const SITE_SETTINGS_KEY = "site";
+
+/**
+ * Default copy shown to customers when the admin freezes the storefront.
+ * Editable per-incident from the admin panel; this is the fallback.
+ */
+export const DEFAULT_MAINTENANCE_MESSAGE =
+  "Oops! Tebha is facing a technical issue. Please try again after some time — we'll be back soon.";

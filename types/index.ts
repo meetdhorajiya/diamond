@@ -136,3 +136,15 @@ export interface SessionUser {
   email: string;
   name?: string;
 }
+
+/** Global site settings — the emergency "freeze" / maintenance switch. */
+export interface SiteSettings {
+  /** When true, the storefront is taken offline and shows the maintenance screen. */
+  maintenanceMode: boolean;
+  /** Message customers see while frozen. */
+  maintenanceMessage: string;
+  /** Admin who last changed the setting (for display in the admin panel). */
+  updatedByName?: string;
+  /** ISO timestamp of the last change. */
+  updatedAt?: string;
+}
