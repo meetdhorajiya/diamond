@@ -119,6 +119,9 @@ function SummaryLine({ item }: { item: CartItem }) {
             {[item.size, item.color].filter(Boolean).join(" · ")}
           </p>
         )}
+        <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+          Qty: {item.qty} × {formatINR(item.price)}
+        </p>
       </div>
       <p className="shrink-0 text-sm font-medium tabular-nums">{formatINR(item.price * item.qty)}</p>
     </div>
@@ -167,7 +170,6 @@ export default function CheckoutPage() {
         if (saved) {
           setAddress({
             fullName: saved.fullName,
-            mobile: saved.mobile,
             house: saved.house,
             area: saved.area,
             landmark: saved.landmark ?? "",
@@ -363,7 +365,6 @@ export default function CheckoutPage() {
                     <p className="text-base text-muted-foreground">
                       {address.city}, {address.state} — {address.pincode}
                     </p>
-                    <p className="mt-1 text-base text-muted-foreground">Mobile: {address.mobile}</p>
                   </div>
                 )}
 

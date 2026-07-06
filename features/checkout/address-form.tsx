@@ -1,13 +1,21 @@
 "use client";
 
 import * as React from "react";
-import { useForm } from "react-hook-form";
+import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import { addressSchema, type AddressInput } from "@/lib/validations";
+import { INDIAN_STATES } from "@/lib/data/india-states";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface AddressFormProps {
   /** Pre-fill with an existing saved address. */
@@ -33,22 +41,11 @@ interface FieldConfig {
 
 const FIELDS: FieldConfig[] = [
   { name: "fullName", label: "Full name", placeholder: "Your full name", autoComplete: "name", full: true },
-  {
-    name: "mobile",
-    label: "Mobile number",
-    placeholder: "10-digit mobile",
-    type: "tel",
-    inputMode: "tel",
-    autoComplete: "tel",
-    maxLength: 13,
-    full: true,
-  },
   { name: "house", label: "House / Flat / Building", placeholder: "e.g. 12-B, Rose Apartments", autoComplete: "address-line1", full: true },
   { name: "area", label: "Area / Street / Colony", placeholder: "e.g. MG Road, Green Park", autoComplete: "address-line2", full: true },
   { name: "landmark", label: "Landmark", placeholder: "Near… (optional)", autoComplete: "off", optional: true, full: true },
   { name: "pincode", label: "Pincode", placeholder: "6-digit pincode", inputMode: "numeric", autoComplete: "postal-code", maxLength: 6 },
   { name: "city", label: "City", placeholder: "City", autoComplete: "address-level2" },
-  { name: "state", label: "State", placeholder: "State", autoComplete: "address-level1", full: true },
 ];
 
 export function AddressForm({
@@ -59,13 +56,13 @@ export function AddressForm({
 }: AddressFormProps) {
   const {
     register,
+    control,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<AddressInput>({
     resolver: zodResolver(addressSchema),
     defaultValues: {
       fullName: "",
-      mobile: "",
       house: "",
       area: "",
       landmark: "",
@@ -108,6 +105,39 @@ export function AddressForm({
             </div>
           );
         })}
+
+        <div className="space-y-2 sm:col-span-2">
+          <Label htmlFor="addr-state">State</Label>
+          <Controller
+            control={control}
+            name="state"
+            render={({ field, fieldState }) => (
+              <>
+                <Select value={field.value || undefined} onValueChange={field.onChange}>
+                  <SelectTrigger
+                    id="addr-state"
+                    aria-invalid={fieldState.error ? true : undefined}
+                    aria-describedby={fieldState.error ? "addr-state-error" : undefined}
+                  >
+                    <SelectValue placeholder="Select a state" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {INDIAN_STATES.map((state) => (
+                      <SelectItem key={state} value={state}>
+                        {state}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {fieldState.error?.message && (
+                  <p id="addr-state-error" className="text-sm text-destructive">
+                    {fieldState.error.message}
+                  </p>
+                )}
+              </>
+            )}
+          />
+        </div>
       </div>
 
       <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">

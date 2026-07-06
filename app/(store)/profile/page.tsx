@@ -148,9 +148,6 @@ export default function ProfilePage() {
                 <p className="text-muted-foreground">
                   {address.city}, {address.state} — {address.pincode}
                 </p>
-                <p className="mt-1 text-muted-foreground">
-                  Mobile: {address.mobile}
-                </p>
               </address>
             ) : (
               <div className="space-y-3">

@@ -77,7 +77,6 @@ by email after OTP verification.
 | --- | --- | --- |
 | `userId` | string | R, indexed |
 | `fullName` | string | |
-| `mobile` | string | |
 | `house` | string | |
 | `area` | string | |
 | `landmark` | string | |
@@ -155,7 +154,7 @@ Indexes: `userId`, unique `orderNo`, `status`, `paymentStatus`.
 | `qty` | number | R, min 1 |
 | `price` | number | R, min 0 — price paid per unit |
 
-**Embedded `address`** (sub-schema, no own `_id`): `fullName`, `mobile`, `house`,
+**Embedded `address`** (sub-schema, no own `_id`): `fullName`, `house`,
 `area`, `landmark`, `pincode`, `city`, `state` — a snapshot captured at order time.
 
 > **No JSON strings.** Unlike the previous Appwrite schema, `items` and `address`

@@ -136,7 +136,6 @@ export async function getUserOrders(userId: string): Promise<Order[]> {
 function sanitizeAddress(a: AddressInput) {
   return {
     fullName: a.fullName,
-    mobile: a.mobile,
     house: a.house,
     area: a.area,
     landmark: a.landmark ?? "",

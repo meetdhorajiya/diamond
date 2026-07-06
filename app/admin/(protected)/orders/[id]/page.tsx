@@ -125,7 +125,6 @@ export default async function AdminOrderDetailPage({
             </CardHeader>
             <CardContent className="space-y-1 text-base">
               <p className="font-medium">{addr?.fullName}</p>
-              <p className="text-muted-foreground">{addr?.mobile}</p>
               <address className="not-italic text-muted-foreground">
                 {addr?.house}
                 {addr?.area ? `, ${addr.area}` : ""}

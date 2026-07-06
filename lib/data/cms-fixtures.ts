@@ -34,7 +34,7 @@ Our support team responds within 24-48 hours, Monday to Saturday.`,
     ...base,
     key: "privacy",
     title: "Privacy Policy",
-    content: `Your privacy matters to us. We collect only the information needed to process your orders — your name, mobile number, and delivery address.
+    content: `Your privacy matters to us. We collect only the information needed to process your orders — your name and delivery address.
 
 We never sell your data. Payment information is handled securely and is never stored on our servers.
 

@@ -45,7 +45,6 @@ export async function PUT(req: Request) {
       {
         $set: {
           fullName: data.fullName,
-          mobile: data.mobile,
           house: data.house,
           area: data.area,
           landmark: data.landmark ?? "",

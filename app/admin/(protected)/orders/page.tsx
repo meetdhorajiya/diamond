@@ -70,9 +70,6 @@ export default async function AdminOrdersPage() {
                       </td>
                       <td className="px-4 py-3">
                         <span className="block text-base">{o.address?.fullName ?? "—"}</span>
-                        <span className="block text-sm text-muted-foreground">
-                          {o.address?.mobile ?? ""}
-                        </span>
                       </td>
                       <td className="px-4 py-3 text-base text-muted-foreground">
                         {formatDate(o.$createdAt)}

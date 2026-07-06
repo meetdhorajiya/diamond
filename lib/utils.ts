@@ -44,12 +44,6 @@ export function formatDate(iso: string): string {
   }).format(new Date(iso));
 }
 
-/** Normalise an Indian mobile number to E.164 (+91). */
-export function toE164India(raw: string): string {
-  const digits = raw.replace(/\D/g, "").slice(-10);
-  return `+91${digits}`;
-}
-
 /** Simple debounce for client-side instant search. */
 export function debounce<T extends (...args: never[]) => void>(fn: T, ms = 300) {
   let timer: ReturnType<typeof setTimeout>;

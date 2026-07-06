@@ -48,7 +48,6 @@ export interface Variant extends AppwriteDoc {
 export interface Address extends AppwriteDoc {
   userId: string;
   fullName: string;
-  mobile: string;
   house: string;
   area: string;
   landmark?: string;

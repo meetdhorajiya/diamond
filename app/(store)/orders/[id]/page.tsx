@@ -241,9 +241,6 @@ export default function OrderDetailPage() {
                   <p className="text-muted-foreground">
                     {addr.city}, {addr.state} — {addr.pincode}
                   </p>
-                  <p className="mt-1 text-muted-foreground">
-                    Mobile: {addr.mobile}
-                  </p>
                 </address>
               ) : (
                 <p className="text-base text-muted-foreground">

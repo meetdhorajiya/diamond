@@ -5,7 +5,6 @@ import { model } from "./_serialize";
 
 export interface AddressSnapshotDoc {
   fullName?: string;
-  mobile?: string;
   house?: string;
   area?: string;
   landmark?: string;
@@ -23,7 +22,6 @@ export interface AddressDoc extends AddressSnapshotDoc {
 export const addressSnapshotSchema = new Schema(
   {
     fullName: String,
-    mobile: String,
     house: String,
     area: String,
     landmark: String,
@@ -38,7 +36,6 @@ const addressSchema = new Schema(
   {
     userId: { type: String, required: true, index: true },
     fullName: String,
-    mobile: String,
     house: String,
     area: String,
     landmark: String,
