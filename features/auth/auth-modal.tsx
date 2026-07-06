@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Loader2, Phone, ShieldCheck } from "lucide-react";
+import { Loader2, Mail, ShieldCheck } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -14,7 +14,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useOtp } from "@/features/auth/use-otp";
 import { useSession } from "@/features/auth/session-context";
-import { useMockOtp } from "@/lib/env";
 
 interface AuthModalProps {
   open: boolean;
@@ -24,7 +23,7 @@ interface AuthModalProps {
 
 export function AuthModal({ open, onOpenChange, onSuccess }: AuthModalProps) {
   const { refresh } = useSession();
-  const [phoneInput, setPhoneInput] = React.useState("");
+  const [emailInput, setEmailInput] = React.useState("");
   const [otpInput, setOtpInput] = React.useState("");
 
   const handleAuthenticated = React.useCallback(async () => {
@@ -33,12 +32,13 @@ export function AuthModal({ open, onOpenChange, onSuccess }: AuthModalProps) {
     onOpenChange(false);
   }, [refresh, onSuccess, onOpenChange]);
 
-  const { stage, phone, loading, error, sendOtp, verifyOtp, reset } = useOtp(handleAuthenticated);
+  const { stage, email, mock, loading, error, sendOtp, verifyOtp, reset } =
+    useOtp(handleAuthenticated);
 
   React.useEffect(() => {
     if (!open) {
       reset();
-      setPhoneInput("");
+      setEmailInput("");
       setOtpInput("");
     }
   }, [open, reset]);
@@ -48,44 +48,38 @@ export function AuthModal({ open, onOpenChange, onSuccess }: AuthModalProps) {
       <DialogContent className="max-w-md">
         <DialogHeader>
           <div className="mx-auto mb-2 flex size-14 items-center justify-center rounded-full bg-primary/10 text-primary">
-            {stage === "phone" ? <Phone className="size-7" /> : <ShieldCheck className="size-7" />}
+            {stage === "email" ? <Mail className="size-7" /> : <ShieldCheck className="size-7" />}
           </div>
           <DialogTitle className="text-center text-2xl">
-            {stage === "phone" ? "Login or Sign up" : "Verify your number"}
+            {stage === "email" ? "Login or Sign up" : "Verify your email"}
           </DialogTitle>
           <DialogDescription className="text-center">
-            {stage === "phone"
-              ? "We'll send a one-time code to your mobile number."
-              : `Enter the 6-digit code sent to ${phone}.`}
+            {stage === "email"
+              ? "We'll email you a one-time code to sign in."
+              : `Enter the 6-digit code sent to ${email}.`}
           </DialogDescription>
         </DialogHeader>
 
-        {stage === "phone" ? (
+        {stage === "email" ? (
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              void sendOtp(phoneInput);
+              void sendOtp(emailInput);
             }}
             className="space-y-4"
           >
             <div className="space-y-2">
-              <Label htmlFor="auth-phone">Mobile number</Label>
-              <div className="flex items-center gap-2">
-                <span className="flex h-12 items-center rounded-lg border border-input bg-muted px-3 text-base text-muted-foreground">
-                  +91
-                </span>
-                <Input
-                  id="auth-phone"
-                  type="tel"
-                  inputMode="numeric"
-                  autoComplete="tel"
-                  placeholder="10-digit number"
-                  value={phoneInput}
-                  onChange={(e) => setPhoneInput(e.target.value)}
-                  maxLength={10}
-                  required
-                />
-              </div>
+              <Label htmlFor="auth-email">Email address</Label>
+              <Input
+                id="auth-email"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                placeholder="you@example.com"
+                value={emailInput}
+                onChange={(e) => setEmailInput(e.target.value)}
+                required
+              />
             </div>
             {error && <p className="text-base text-destructive">{error}</p>}
             <Button type="submit" size="lg" className="w-full" disabled={loading}>
@@ -114,7 +108,7 @@ export function AuthModal({ open, onOpenChange, onSuccess }: AuthModalProps) {
                 className="text-center text-2xl tracking-[0.5em]"
                 required
               />
-              {useMockOtp && (
+              {mock && (
                 <p className="text-sm text-muted-foreground">
                   Dev mode: use code <span className="font-semibold">000000</span>.
                 </p>
@@ -126,16 +120,13 @@ export function AuthModal({ open, onOpenChange, onSuccess }: AuthModalProps) {
             </Button>
             <button
               type="button"
-              onClick={() => void sendOtp(phone)}
+              onClick={() => void sendOtp(email)}
               className="w-full text-center text-base text-primary underline-offset-4 hover:underline"
             >
               Resend code
             </button>
           </form>
         )}
-
-        {/* Firebase invisible reCAPTCHA anchor */}
-        <div id="recaptcha-container" />
       </DialogContent>
     </Dialog>
   );

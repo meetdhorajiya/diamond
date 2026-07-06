@@ -1,13 +1,19 @@
 import { z } from "zod";
 import { ORDER_STATUSES } from "@/lib/constants";
 
-/** Indian 10-digit mobile (optionally +91 prefixed). */
+/** Indian 10-digit mobile (optionally +91 prefixed) — used for delivery contact. */
 export const mobileSchema = z
   .string()
   .trim()
   .regex(/^(\+91)?[6-9]\d{9}$/, "Enter a valid 10-digit mobile number");
 
+export const emailSchema = z.string().trim().toLowerCase().email("Enter a valid email address");
+
 export const otpSchema = z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code");
+
+/** Customer email-OTP login. */
+export const requestOtpSchema = z.object({ email: emailSchema });
+export const verifyOtpSchema = z.object({ email: emailSchema, code: otpSchema });
 
 export const addressSchema = z.object({
   fullName: z.string().trim().min(2, "Please enter your full name").max(80),
@@ -47,7 +53,7 @@ export const productSchema = z.object({
 export type ProductInput = z.infer<typeof productSchema>;
 
 export const adminLoginSchema = z.object({
-  mobile: mobileSchema,
+  email: emailSchema,
   password: z.string().min(6, "Password must be at least 6 characters"),
 });
 export type AdminLoginInput = z.infer<typeof adminLoginSchema>;

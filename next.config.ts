@@ -20,7 +20,7 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "images.unsplash.com" },
     ],
   },
-  serverExternalPackages: ["node-appwrite", "firebase-admin", "razorpay", "sharp"],
+  serverExternalPackages: ["node-appwrite", "razorpay", "sharp"],
 };
 
 export default nextConfig;

@@ -59,7 +59,7 @@ export interface Address extends AppwriteDoc {
 
 export interface UserProfile extends AppwriteDoc {
   appwriteId: string;
-  phone: string;
+  email: string;
   name?: string;
   role: "customer";
 }
@@ -116,7 +116,7 @@ export interface CmsPage extends AppwriteDoc {
 }
 
 export interface AdminUser extends AppwriteDoc {
-  mobile: string;
+  email: string;
   passwordHash: string;
   name: string;
   role: "admin" | "manager";
@@ -137,6 +137,6 @@ export interface CartItem {
 
 export interface SessionUser {
   id: string;
-  phone: string;
+  email: string;
   name?: string;
 }

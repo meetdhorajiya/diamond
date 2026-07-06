@@ -1,22 +1,22 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import { z } from "zod";
 import { createAdminClient, DB_ID, ID, Query } from "@/lib/appwrite/server";
-import { verifyFirebaseIdToken } from "@/lib/firebase/admin";
-import { appwriteServerEnabled, firebaseAdminEnabled, MOCK_OTP_CODE } from "@/lib/env";
+import { appwriteServerEnabled } from "@/lib/env";
 import { COLLECTIONS } from "@/lib/constants";
-import { mobileSchema } from "@/lib/validations";
-import { toE164India } from "@/lib/utils";
+import { OTP_COOKIE, MAX_OTP_ATTEMPTS, readOtp, signOtp, verifyOtpCode } from "@/lib/otp";
 
 export const runtime = "nodejs";
 
-const bodySchema = z.union([
-  z.object({ idToken: z.string().min(10) }),
-  z.object({ phone: mobileSchema, code: z.string().length(6) }),
-]);
+const schema = z.object({
+  email: z.string().trim().toLowerCase().email(),
+  code: z.string().trim().regex(/^\d{6}$/),
+});
 
 /**
- * Auth bridge: proves ownership of a phone number (via Firebase, or dev-mock),
- * then mints an Appwrite Custom Token the client exchanges for a session.
+ * Verify the emailed OTP, then find/create the Appwrite user and mint a
+ * Custom Token the client exchanges for a session. Appwrite permissions
+ * secure all data thereafter.
  */
 export async function POST(req: Request) {
   if (!appwriteServerEnabled) {
@@ -26,59 +26,66 @@ export async function POST(req: Request) {
     );
   }
 
-  let parsed: z.infer<typeof bodySchema>;
+  let email: string, code: string;
   try {
-    parsed = bodySchema.parse(await req.json());
+    ({ email, code } = schema.parse(await req.json()));
   } catch {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
 
-  // 1) Establish the verified phone number.
-  let phone: string;
-  if ("idToken" in parsed) {
-    try {
-      const result = await verifyFirebaseIdToken(parsed.idToken);
-      if (!result) {
-        return NextResponse.json({ error: "Firebase is not configured" }, { status: 503 });
-      }
-      phone = result.phone;
-    } catch {
-      return NextResponse.json({ error: "Could not verify the code" }, { status: 401 });
-    }
-  } else {
-    // Dev-mock path is only allowed when Firebase Admin is NOT configured.
-    if (firebaseAdminEnabled) {
-      return NextResponse.json({ error: "OTP verification required" }, { status: 401 });
-    }
-    if (parsed.code !== MOCK_OTP_CODE) {
-      return NextResponse.json({ error: "Incorrect code" }, { status: 401 });
-    }
-    phone = toE164India(parsed.phone);
+  const jar = await cookies();
+  const payload = readOtp(jar.get(OTP_COOKIE)?.value);
+  if (!payload || payload.email !== email) {
+    return NextResponse.json({ error: "Please request a new code." }, { status: 401 });
+  }
+  if (Date.now() > payload.exp) {
+    jar.delete(OTP_COOKIE);
+    return NextResponse.json({ error: "This code has expired. Request a new one." }, { status: 401 });
+  }
+  if (payload.attempts >= MAX_OTP_ATTEMPTS) {
+    jar.delete(OTP_COOKIE);
+    return NextResponse.json(
+      { error: "Too many attempts. Please request a new code." },
+      { status: 429 },
+    );
   }
 
-  // 2) Find or create the Appwrite auth user for this phone.
+  if (!verifyOtpCode(email, code, payload.hash)) {
+    // Re-issue the cookie with an incremented attempt counter.
+    jar.set(OTP_COOKIE, signOtp({ ...payload, attempts: payload.attempts + 1 }), {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: Math.max(1, Math.floor((payload.exp - Date.now()) / 1000)),
+    });
+    return NextResponse.json({ error: "Incorrect code. Please try again." }, { status: 401 });
+  }
+
+  // Success — consume the OTP.
+  jar.delete(OTP_COOKIE);
+
   try {
     const { users, databases } = createAdminClient();
 
     let userId: string | null = null;
     try {
-      const existing = await users.list([Query.equal("phone", phone), Query.limit(1)]);
+      const existing = await users.list([Query.equal("email", email), Query.limit(1)]);
       if (existing.total > 0) userId = existing.users[0].$id;
     } catch {
-      // Query.equal on phone may be unsupported on some tiers; fall through to create.
+      /* fall through to create */
     }
 
     if (!userId) {
-      const created = await users.create(ID.unique(), undefined, phone);
+      const created = await users.create(ID.unique(), email);
       userId = created.$id;
     }
+    // Mark the email verified (we just proved ownership).
+    await users.updateEmailVerification(userId, true).catch(() => {});
 
-    // 3) Upsert the profile document (permission-scoped to the user).
-    await ensureUserProfile(databases, userId, phone);
+    await ensureUserProfile(databases, userId, email);
 
-    // 4) Mint a custom token (default expiry) for the client to create a session.
     const token = await users.createToken(userId);
-
     return NextResponse.json({ userId, secret: token.secret });
   } catch (err) {
     console.error("[auth/session] bridge error:", err);
@@ -89,7 +96,7 @@ export async function POST(req: Request) {
 async function ensureUserProfile(
   databases: ReturnType<typeof createAdminClient>["databases"],
   userId: string,
-  phone: string,
+  email: string,
 ) {
   try {
     await databases.getDocument(DB_ID, COLLECTIONS.users, userId);
@@ -100,11 +107,8 @@ async function ensureUserProfile(
         DB_ID,
         COLLECTIONS.users,
         userId,
-        { appwriteId: userId, phone, role: "customer" },
-        [
-          Permission.read(Role.user(userId)),
-          Permission.update(Role.user(userId)),
-        ],
+        { appwriteId: userId, email, role: "customer" },
+        [Permission.read(Role.user(userId)), Permission.update(Role.user(userId))],
       )
       .catch((e) => console.error("[auth/session] profile upsert:", e));
   }

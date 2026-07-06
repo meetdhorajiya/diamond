@@ -31,7 +31,7 @@ export function SessionProvider({
     }
     try {
       const me = await account.get();
-      setUser({ id: me.$id, phone: me.phone ?? "", name: me.name || undefined });
+      setUser({ id: me.$id, email: me.email ?? "", name: me.name || undefined });
     } catch {
       setUser(null);
     } finally {
