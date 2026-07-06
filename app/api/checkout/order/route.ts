@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { getUserIdFromRequest } from "@/lib/appwrite/server";
-import { appwriteServerEnabled, razorpayEnabled, publicEnv } from "@/lib/env";
+import { getSessionUserId } from "@/lib/session";
+import { mongoEnabled, razorpayEnabled, publicEnv } from "@/lib/env";
 import { getRazorpay } from "@/lib/razorpay";
 import { createOrderSchema } from "@/lib/validations";
 import { createPendingOrder, attachRazorpayOrder } from "@/services/orders";
@@ -9,14 +9,14 @@ export const runtime = "nodejs";
 
 /** Create a pending order + a Razorpay order to charge against. */
 export async function POST(req: Request) {
-  if (!appwriteServerEnabled || !razorpayEnabled) {
+  if (!mongoEnabled || !razorpayEnabled) {
     return NextResponse.json(
       { error: "Payments are not configured. Please try again later." },
       { status: 503 },
     );
   }
 
-  const userId = await getUserIdFromRequest(req);
+  const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "Please log in to continue" }, { status: 401 });
 
   let input;
@@ -35,7 +35,7 @@ export async function POST(req: Request) {
       amount: amountPaise,
       currency: "INR",
       receipt: orderNo,
-      notes: { appwriteOrderId: orderId, userId },
+      notes: { orderId, userId },
     });
 
     await attachRazorpayOrder(orderId, rzpOrder.id);

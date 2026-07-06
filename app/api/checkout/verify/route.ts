@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { getUserIdFromRequest } from "@/lib/appwrite/server";
-import { appwriteServerEnabled, razorpayEnabled } from "@/lib/env";
+import { getSessionUserId } from "@/lib/session";
+import { mongoEnabled, razorpayEnabled } from "@/lib/env";
 import { verifyRazorpaySignature } from "@/lib/razorpay";
 import { verifyPaymentSchema } from "@/lib/validations";
 import { getOrderById, markOrderPaid } from "@/services/orders";
@@ -12,11 +12,11 @@ export const runtime = "nodejs";
  * and decrement stock. The order is only "generated" (confirmed) here.
  */
 export async function POST(req: Request) {
-  if (!appwriteServerEnabled || !razorpayEnabled) {
+  if (!mongoEnabled || !razorpayEnabled) {
     return NextResponse.json({ error: "Payments are not configured." }, { status: 503 });
   }
 
-  const userId = await getUserIdFromRequest(req);
+  const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "Not authorized" }, { status: 401 });
 
   let input;

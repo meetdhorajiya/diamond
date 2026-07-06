@@ -1,10 +1,11 @@
 import "server-only";
 
-import { createAdminClient, DB_ID, Query } from "@/lib/appwrite/server";
-import { appwriteServerEnabled } from "@/lib/env";
-import { COLLECTIONS, LOW_STOCK_THRESHOLD } from "@/lib/constants";
+import { dbConnect } from "@/lib/mongodb";
+import { OrderModel, ProductModel, UserModel, toDTOs } from "@/lib/models";
+import { mongoEnabled } from "@/lib/env";
+import { LOW_STOCK_THRESHOLD } from "@/lib/constants";
 import type { OrderStatus } from "@/lib/constants";
-import type { Order, OrderItem, Product } from "@/types";
+import type { Order, Product } from "@/types";
 
 export interface DailySalesPoint {
   /** ISO date (YYYY-MM-DD). */
@@ -65,15 +66,6 @@ const STATUS_LABELS: Record<OrderStatus, string> = {
   cancelled: "Cancelled",
   refunded: "Refunded",
 };
-
-function safeParse<T>(value: unknown, fallback: T): T {
-  if (typeof value !== "string") return (value as T) ?? fallback;
-  try {
-    return JSON.parse(value) as T;
-  } catch {
-    return fallback;
-  }
-}
 
 function isoDay(d: Date): string {
   return d.toISOString().slice(0, 10);
@@ -167,22 +159,22 @@ function fixtureStats(): DashboardStats {
   };
 }
 
-type OrderDoc = Omit<Order, "items" | "address"> & { items: string; address: string };
-type ProductDoc = Product;
-
 /**
- * Compute dashboard statistics from Appwrite. Falls back to fixture numbers
- * when the server client is not configured so the CRM stays demoable offline.
+ * Compute dashboard statistics from MongoDB. Falls back to fixture numbers
+ * when the database is not configured so the CRM stays demoable offline.
  */
 export async function getDashboardStats(): Promise<DashboardStats> {
-  if (!appwriteServerEnabled) return fixtureStats();
+  if (!mongoEnabled) return fixtureStats();
 
   try {
-    const [orders, products, customers] = await Promise.all([
-      listAll<OrderDoc>(COLLECTIONS.orders),
-      listAll<ProductDoc>(COLLECTIONS.products),
-      countDocuments(COLLECTIONS.users),
+    await dbConnect();
+    const [orderDocs, productDocs, customers] = await Promise.all([
+      OrderModel.find().sort({ createdAt: -1 }).limit(2000).lean(),
+      ProductModel.find().sort({ createdAt: -1 }).limit(2000).lean(),
+      UserModel.countDocuments(),
     ]);
+    const orders = toDTOs<Order>(orderDocs);
+    const products = toDTOs<Product>(productDocs);
 
     const dailyMap = new Map<string, DailySalesPoint>();
     for (const p of emptyDailySeries(30)) dailyMap.set(p.date, p);
@@ -216,8 +208,7 @@ export async function getDashboardStats(): Promise<DashboardStats> {
       const month = monthlyMap.get(mKey);
       if (month) month.revenue += order.total ?? 0;
 
-      const items = safeParse<OrderItem[]>(order.items, []);
-      for (const item of items) {
+      for (const item of order.items) {
         const existing = sellerMap.get(item.productId) ?? {
           productId: item.productId,
           name: item.name,
@@ -260,32 +251,5 @@ export async function getDashboardStats(): Promise<DashboardStats> {
   } catch (err) {
     console.error("[admin-stats] getDashboardStats failed:", err);
     return fixtureStats();
-  }
-}
-
-/** Page through a collection (Appwrite caps listDocuments at 100 rows). */
-async function listAll<T>(collectionId: string): Promise<T[]> {
-  const { databases } = createAdminClient();
-  const out: T[] = [];
-  let cursor: string | undefined;
-  // Cap at 20 pages (2000 docs) to bound dashboard latency.
-  for (let page = 0; page < 20; page++) {
-    const queries = [Query.limit(100), Query.orderDesc("$createdAt")];
-    if (cursor) queries.push(Query.cursorAfter(cursor));
-    const res = await databases.listDocuments(DB_ID, collectionId, queries);
-    out.push(...(res.documents as unknown as T[]));
-    if (res.documents.length < 100) break;
-    cursor = res.documents[res.documents.length - 1].$id;
-  }
-  return out;
-}
-
-async function countDocuments(collectionId: string): Promise<number> {
-  try {
-    const { databases } = createAdminClient();
-    const res = await databases.listDocuments(DB_ID, collectionId, [Query.limit(1)]);
-    return res.total;
-  } catch {
-    return 0;
   }
 }

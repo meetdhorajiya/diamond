@@ -1,8 +1,8 @@
 import { Images } from "lucide-react";
 
-import { createAdminClient, DB_ID, Query } from "@/lib/appwrite/server";
-import { appwriteServerEnabled } from "@/lib/env";
-import { COLLECTIONS } from "@/lib/constants";
+import { dbConnect } from "@/lib/mongodb";
+import { BannerModel, toDTOs } from "@/lib/models";
+import { mongoEnabled } from "@/lib/env";
 import { bannerFixtures } from "@/lib/data/fixtures";
 import { Badge } from "@/components/ui/badge";
 import type { Banner } from "@/types";
@@ -11,16 +11,13 @@ import { BannersManager } from "@/features/admin/banners-manager";
 export const dynamic = "force-dynamic";
 
 async function loadBanners(): Promise<{ banners: Banner[]; live: boolean }> {
-  if (!appwriteServerEnabled) {
+  if (!mongoEnabled) {
     return { banners: [...bannerFixtures].sort((a, b) => a.order - b.order), live: false };
   }
   try {
-    const { databases } = createAdminClient();
-    const res = await databases.listDocuments(DB_ID, COLLECTIONS.banners, [
-      Query.orderAsc("order"),
-      Query.limit(50),
-    ]);
-    return { banners: res.documents as unknown as Banner[], live: true };
+    await dbConnect();
+    const docs = await BannerModel.find().sort({ order: 1 }).limit(50).lean();
+    return { banners: toDTOs<Banner>(docs), live: true };
   } catch {
     return { banners: [...bannerFixtures].sort((a, b) => a.order - b.order), live: false };
   }
@@ -42,7 +39,7 @@ export default async function AdminBannersPage() {
             them here.
           </p>
         </div>
-        {!live && <Badge variant="muted">Demo data — Appwrite not configured</Badge>}
+        {!live && <Badge variant="muted">Demo data — database not configured</Badge>}
       </div>
 
       <BannersManager initialBanners={banners} live={live} />

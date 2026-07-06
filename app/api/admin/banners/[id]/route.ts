@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { createAdminClient, DB_ID } from "@/lib/appwrite/server";
-import { appwriteServerEnabled } from "@/lib/env";
-import { COLLECTIONS } from "@/lib/constants";
+import { dbConnect } from "@/lib/mongodb";
+import { BannerModel, toDTO } from "@/lib/models";
+import { mongoEnabled } from "@/lib/env";
 import { requireAdminApi } from "@/lib/admin/session";
 import type { Banner } from "@/types";
 
@@ -31,7 +31,7 @@ export async function PATCH(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  if (!appwriteServerEnabled) {
+  if (!mongoEnabled) {
     return NextResponse.json(
       { error: "Editing is not available in demo mode." },
       { status: 503 },
@@ -53,14 +53,12 @@ export async function PATCH(
   }
 
   try {
-    const { databases } = createAdminClient();
-    const banner = (await databases.updateDocument(
-      DB_ID,
-      COLLECTIONS.banners,
-      id,
-      input,
-    )) as unknown as Banner;
-    return NextResponse.json({ ok: true, banner });
+    await dbConnect();
+    const doc = await BannerModel.findByIdAndUpdate(id, input, { new: true }).lean();
+    if (!doc) {
+      return NextResponse.json({ error: "Banner not found" }, { status: 404 });
+    }
+    return NextResponse.json({ ok: true, banner: toDTO<Banner>(doc) });
   } catch (err) {
     console.error("[admin/banners] update failed:", err);
     return NextResponse.json({ error: "Could not update banner" }, { status: 500 });
@@ -77,7 +75,7 @@ export async function DELETE(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  if (!appwriteServerEnabled) {
+  if (!mongoEnabled) {
     return NextResponse.json(
       { error: "Editing is not available in demo mode." },
       { status: 503 },
@@ -90,8 +88,8 @@ export async function DELETE(
   }
 
   try {
-    const { databases } = createAdminClient();
-    await databases.deleteDocument(DB_ID, COLLECTIONS.banners, id);
+    await dbConnect();
+    await BannerModel.findByIdAndDelete(id);
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("[admin/banners] delete failed:", err);

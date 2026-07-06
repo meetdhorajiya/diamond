@@ -1,8 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { account } from "@/lib/appwrite/client";
-import { appwritePublicEnabled } from "@/lib/env";
 import type { SessionUser } from "@/types";
 
 interface SessionContextValue {
@@ -25,13 +23,10 @@ export function SessionProvider({
   const [loading, setLoading] = React.useState(!initialUser);
 
   const refresh = React.useCallback(async () => {
-    if (!appwritePublicEnabled) {
-      setLoading(false);
-      return;
-    }
     try {
-      const me = await account.get();
-      setUser({ id: me.$id, email: me.email ?? "", name: me.name || undefined });
+      const res = await fetch("/api/auth/me");
+      const data = (await res.json().catch(() => ({}))) as { user?: SessionUser | null };
+      setUser(res.ok ? data.user ?? null : null);
     } catch {
       setUser(null);
     } finally {
@@ -41,7 +36,7 @@ export function SessionProvider({
 
   const logout = React.useCallback(async () => {
     try {
-      await account.deleteSession("current");
+      await fetch("/api/auth/logout", { method: "POST" });
     } catch {
       /* already signed out */
     }

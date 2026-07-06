@@ -58,7 +58,6 @@ export interface Address extends AppwriteDoc {
 }
 
 export interface UserProfile extends AppwriteDoc {
-  appwriteId: string;
   email: string;
   name?: string;
   role: "customer";

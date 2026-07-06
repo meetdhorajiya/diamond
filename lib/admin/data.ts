@@ -1,9 +1,9 @@
 import "server-only";
 
 import { getAdminSession } from "@/lib/admin/session";
-import { createAdminClient, DB_ID, Query } from "@/lib/appwrite/server";
-import { COLLECTIONS } from "@/lib/constants";
-import type { Category, Order, OrderItem, Product } from "@/types";
+import { dbConnect } from "@/lib/mongodb";
+import { ProductModel, CategoryModel, OrderModel, UserModel, toDTO, toDTOs } from "@/lib/models";
+import type { Category, Order, Product, UserProfile } from "@/types";
 
 /** Guard used by admin server components — throws if not authenticated. */
 async function assertAdmin(): Promise<void> {
@@ -11,25 +11,13 @@ async function assertAdmin(): Promise<void> {
   if (!session) throw new Error("Unauthorized");
 }
 
-function safeParse<T>(value: unknown, fallback: T): T {
-  if (typeof value !== "string") return (value as T) ?? fallback;
-  try {
-    return JSON.parse(value) as T;
-  } catch {
-    return fallback;
-  }
-}
-
-/** All products for the admin table. Returns [] when Appwrite is unavailable. */
+/** All products for the admin table. Returns [] when the DB is unavailable. */
 export async function adminListProducts(): Promise<Product[]> {
   await assertAdmin();
   try {
-    const { databases } = createAdminClient();
-    const res = await databases.listDocuments(DB_ID, COLLECTIONS.products, [
-      Query.orderDesc("$createdAt"),
-      Query.limit(200),
-    ]);
-    return res.documents as unknown as Product[];
+    await dbConnect();
+    const docs = await ProductModel.find().sort({ createdAt: -1 }).limit(200).lean();
+    return toDTOs<Product>(docs);
   } catch {
     return [];
   }
@@ -39,9 +27,9 @@ export async function adminListProducts(): Promise<Product[]> {
 export async function adminGetProduct(id: string): Promise<Product | null> {
   await assertAdmin();
   try {
-    const { databases } = createAdminClient();
-    const doc = await databases.getDocument(DB_ID, COLLECTIONS.products, id);
-    return doc as unknown as Product;
+    await dbConnect();
+    const doc = await ProductModel.findById(id).lean();
+    return toDTO<Product>(doc);
   } catch {
     return null;
   }
@@ -51,39 +39,33 @@ export async function adminGetProduct(id: string): Promise<Product | null> {
 export async function adminListCategories(): Promise<Category[]> {
   await assertAdmin();
   try {
-    const { databases } = createAdminClient();
-    const res = await databases.listDocuments(DB_ID, COLLECTIONS.categories, [
-      Query.orderAsc("order"),
-      Query.limit(100),
-    ]);
-    return res.documents as unknown as Category[];
+    await dbConnect();
+    const docs = await CategoryModel.find().sort({ order: 1 }).limit(100).lean();
+    return toDTOs<Category>(docs);
   } catch {
     return [];
   }
 }
 
-/** All orders, hydrated (items/address parsed from JSON strings). */
+/** All orders, with items/address as native embedded objects. */
 export async function adminListOrders(): Promise<Order[]> {
   await assertAdmin();
   try {
-    const { databases } = createAdminClient();
-    const res = await databases.listDocuments(DB_ID, COLLECTIONS.orders, [
-      Query.orderDesc("$createdAt"),
-      Query.limit(200),
-    ]);
-    return res.documents.map(hydrateOrder);
+    await dbConnect();
+    const docs = await OrderModel.find().sort({ createdAt: -1 }).limit(200).lean();
+    return toDTOs<Order>(docs);
   } catch {
     return [];
   }
 }
 
-/** Single order, hydrated, or null. */
+/** Single order, or null. */
 export async function adminGetOrder(id: string): Promise<Order | null> {
   await assertAdmin();
   try {
-    const { databases } = createAdminClient();
-    const doc = await databases.getDocument(DB_ID, COLLECTIONS.orders, id);
-    return hydrateOrder(doc);
+    await dbConnect();
+    const doc = await OrderModel.findById(id).lean();
+    return toDTO<Order>(doc);
   } catch {
     return null;
   }
@@ -102,32 +84,24 @@ export interface AdminCustomer {
 export async function adminListCustomers(): Promise<AdminCustomer[]> {
   await assertAdmin();
   try {
-    const { users, databases } = createAdminClient();
+    await dbConnect();
 
     const spendByUser = new Map<string, { count: number; spend: number }>();
-    let cursor: string | undefined;
-    for (;;) {
-      const queries = [Query.limit(100), Query.orderDesc("$createdAt")];
-      if (cursor) queries.push(Query.cursorAfter(cursor));
-      const page = await databases.listDocuments(DB_ID, COLLECTIONS.orders, queries);
-      for (const doc of page.documents) {
-        const order = doc as unknown as {
-          userId?: string;
-          total?: number;
-          paymentStatus?: string;
-        };
-        if (!order.userId || order.paymentStatus !== "paid") continue;
-        const agg = spendByUser.get(order.userId) ?? { count: 0, spend: 0 };
-        agg.count += 1;
-        agg.spend += order.total ?? 0;
-        spendByUser.set(order.userId, agg);
-      }
-      if (page.documents.length < 100) break;
-      cursor = page.documents[page.documents.length - 1].$id;
+    const paidOrders = toDTOs<Order>(
+      await OrderModel.find({ paymentStatus: "paid" }).select("userId total").lean(),
+    );
+    for (const order of paidOrders) {
+      if (!order.userId) continue;
+      const agg = spendByUser.get(order.userId) ?? { count: 0, spend: 0 };
+      agg.count += 1;
+      agg.spend += order.total ?? 0;
+      spendByUser.set(order.userId, agg);
     }
 
-    const list = await users.list([Query.limit(200), Query.orderDesc("$createdAt")]);
-    return list.users.map((u) => {
+    const users = toDTOs<UserProfile>(
+      await UserModel.find().sort({ createdAt: -1 }).limit(200).lean(),
+    );
+    return users.map((u) => {
       const agg = spendByUser.get(u.$id) ?? { count: 0, spend: 0 };
       return {
         id: u.$id,
@@ -141,13 +115,4 @@ export async function adminListCustomers(): Promise<AdminCustomer[]> {
   } catch {
     return [];
   }
-}
-
-function hydrateOrder(doc: unknown): Order {
-  const raw = doc as Record<string, unknown>;
-  return {
-    ...(raw as unknown as Order),
-    items: safeParse<OrderItem[]>(raw.items, []),
-    address: safeParse(raw.address, {} as Order["address"]),
-  };
 }

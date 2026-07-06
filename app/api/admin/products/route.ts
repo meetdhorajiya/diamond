@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 
 import { requireAdminApi } from "@/lib/admin/session";
-import { createAdminClient, DB_ID, ID, Query } from "@/lib/appwrite/server";
-import { COLLECTIONS } from "@/lib/constants";
+import { dbConnect } from "@/lib/mongodb";
+import { CategoryModel, ProductModel, toDTO, toDTOs } from "@/lib/models";
+import { mongoEnabled } from "@/lib/env";
 import { productSchema } from "@/lib/validations";
 import { slugify } from "@/lib/utils";
+import type { Category, Product } from "@/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,13 +18,14 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  if (!mongoEnabled) {
+    return NextResponse.json({ error: "Database is not configured" }, { status: 503 });
+  }
+
   try {
-    const { databases } = createAdminClient();
-    const res = await databases.listDocuments(DB_ID, COLLECTIONS.products, [
-      Query.orderDesc("$createdAt"),
-      Query.limit(200),
-    ]);
-    return NextResponse.json({ products: res.documents });
+    await dbConnect();
+    const docs = await ProductModel.find().sort({ createdAt: -1 }).limit(200).lean();
+    return NextResponse.json({ products: toDTOs<Product>(docs) });
   } catch (err) {
     console.error("[admin/products] list failed", err);
     return NextResponse.json({ error: "Could not load products" }, { status: 500 });
@@ -34,6 +37,10 @@ export async function POST(req: Request) {
   const session = await requireAdminApi();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  if (!mongoEnabled) {
+    return NextResponse.json({ error: "Database is not configured" }, { status: 503 });
   }
 
   let body: unknown;
@@ -56,18 +63,18 @@ export async function POST(req: Request) {
     : [];
 
   try {
-    const { databases } = createAdminClient();
+    await dbConnect();
 
     // Resolve the category slug so catalog filters keep working.
     let categorySlug = "";
     try {
-      const cat = await databases.getDocument(DB_ID, COLLECTIONS.categories, data.categoryId);
-      categorySlug = (cat as unknown as { slug?: string }).slug ?? "";
+      const cat = await CategoryModel.findById(data.categoryId).lean();
+      categorySlug = toDTO<Category>(cat)?.slug ?? "";
     } catch {
       categorySlug = "";
     }
 
-    const doc = await databases.createDocument(DB_ID, COLLECTIONS.products, ID.unique(), {
+    const created = await ProductModel.create({
       name: data.name,
       slug: slugify(data.name),
       description: data.description,
@@ -89,7 +96,8 @@ export async function POST(req: Request) {
       status: data.status,
     });
 
-    return NextResponse.json({ product: doc }, { status: 201 });
+    const product = toDTO<Product>(created.toObject());
+    return NextResponse.json({ product }, { status: 201 });
   } catch (err) {
     console.error("[admin/products] create failed", err);
     return NextResponse.json({ error: "Could not create product" }, { status: 500 });

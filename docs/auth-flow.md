@@ -1,28 +1,34 @@
 # Authentication
 
-Tebha has two independent auth systems:
+Tebha has two independent auth systems, both **fully inside Next.js** — there is
+no Appwrite Auth anymore:
 
-1. **Customer auth** — passwordless **email + OTP**, bridged to an Appwrite
-   session via a **custom token**.
+1. **Customer auth** — passwordless **email + OTP**, exchanged for a pair of
+   **signed JWT cookies** (access + refresh).
 2. **Admin auth** — **email + password**, stored as a **signed cookie**.
 
 ---
 
-## Customer auth: email OTP → Appwrite custom-token bridge
+## Customer auth: email OTP → JWT-cookie session
 
 Customers never set a password. They prove ownership of an email address with a
-6-digit one-time code, and the server exchanges that proof for a real Appwrite
-session. Appwrite document permissions secure everything thereafter.
+6-digit one-time code; the server then upserts a MongoDB user and issues an
+**HttpOnly access + refresh cookie pair**. Every subsequent same-origin request
+carries the access cookie automatically — there is **no Bearer-JWT flow** and the
+browser never talks to Appwrite for identity.
 
 ### Components
 
 | Piece | File | Role |
 | --- | --- | --- |
 | OTP request handler | `app/api/auth/otp/request/route.ts` | Generate code, store signed cookie, email it |
-| Session handler (bridge) | `app/api/auth/session/route.ts` | Verify code, find/create Appwrite user, mint custom token |
+| Session handler | `app/api/auth/session/route.ts` | Verify code, upsert Mongo user, set JWT cookies |
 | OTP crypto + cookie store | `lib/otp.ts` | HMAC hashing, signing, verification |
 | Email sender | `lib/email.ts` | Branded OTP email via Resend |
-| Client hook | `features/auth/use-otp.ts` | Drives the two-step UI, creates the session |
+| Session cookie helpers (Node) | `lib/session.ts` | `setSession` / `clearSession` / `getSessionUser` / `getSessionUserId` |
+| JWT primitives (edge-safe) | `lib/auth-tokens.ts` | `jose` sign/verify for access + refresh tokens |
+| Edge refresh | `middleware.ts` | Silently re-mint the access cookie from the refresh cookie |
+| Client hook | `features/auth/use-otp.ts` | Drives the two-step UI, refreshes session context |
 
 ### The signed-cookie OTP store
 
@@ -46,7 +52,21 @@ Guards baked into the payload:
 | Max attempts | 5 (`MAX_OTP_ATTEMPTS`) | `attempts` incremented on wrong code |
 | Resend cooldown | 30 s (`OTP_RESEND_COOLDOWN_MS`) | `issued` checked in request route |
 
-The signing/hashing key is `AUTH_OTP_SECRET`.
+The OTP signing/hashing key is `AUTH_OTP_SECRET`.
+
+### The session cookies
+
+Two HttpOnly, SameSite=Lax cookies signed with `SESSION_SECRET` (HS256, via
+`jose`). Both carry the identity claims (`sub` = user id, `email`, `name`) so the
+edge middleware can refresh **without a DB hit** (Mongoose can't run on the edge).
+
+| Cookie | Const | Lifetime | Purpose |
+| --- | --- | --- | --- |
+| `tebha_session` | `SESSION_COOKIE` | 30 min (`ACCESS_MAX_AGE`) | Access token — identifies the request's user |
+| `tebha_refresh` | `SESSION_REFRESH_COOKIE` | 90 days (`REFRESH_MAX_AGE`) | Refresh token — re-mints the access token |
+
+`secure` is on in production. Server code reads the current user with
+`getSessionUser()` / `getSessionUserId()` from `lib/session.ts`.
 
 ### Step-by-step
 
@@ -59,30 +79,50 @@ The signing/hashing key is `AUTH_OTP_SECRET`.
      - Respond { ok: true, mock }
 
 2. Client: verifyOtp(code) ──► POST /api/auth/session { email, code }
+     - 503 if Mongo is not configured (the upsert needs the database)
      - Read + verify cookie signature; must match email (else 401 "request new")
      - Expired -> delete cookie, 401
      - attempts >= 5 -> delete cookie, 429
      - verifyOtpCode(email, code, hash):
          wrong -> re-issue cookie with attempts+1, 401
          right -> delete cookie (single-use)
-     - Find Appwrite user by email, or create one; mark email verified
-     - Ensure a `users` profile document exists (owner-scoped permissions)
-     - token = users.createToken(userId)         ◄── Appwrite CUSTOM TOKEN
-     - Respond { userId, secret: token.secret }
+     - await dbConnect(); upsert the Mongo user by email (create if missing),
+       mark emailVerified
+     - setSession({ id, email, name }):
+         set tebha_session (access, 30m) + tebha_refresh (refresh, 90d)
+     - Respond { ok: true, user }
 
-3. Client: account.createSession(userId, secret)  ◄── Web SDK
-     - Exchanges the custom token for a real Appwrite session cookie.
-     - session-context refreshes; the user is now logged in.
+3. Client: session-context refresh()
+     - Reads the current user; the login modal closes and the UI updates. No SDK
+       call and no token handling in the browser — the cookies are HttpOnly.
 ```
 
-### Why a custom token?
+### Why cookies (not Bearer JWTs)?
 
-Appwrite's **custom token** flow lets a trusted server (holding the API key)
-vouch for a user without knowing a password. The server confirms the email via
-OTP, then asks Appwrite to mint a short-lived token; the browser redeems it for
-a normal session. From that point, all reads/writes go through the Appwrite Web
-SDK and are constrained by **document-level permissions** — the user can only
-touch their own addresses, orders, and reviews.
+The access/refresh cookies are **HttpOnly**, so JavaScript can't read or exfiltrate
+them, and they're sent automatically on same-origin `fetch()`. The client never
+mints, stores, or forwards a token; Route Handlers simply call `getSessionUserId()`.
+Ownership checks (my orders / my addresses / my reviews) are enforced **server-side**
+by filtering Mongo queries on the session user id.
+
+### Silent refresh in middleware
+
+`middleware.ts` runs at the edge before every page/route:
+
+```
+access = cookie tebha_session
+if access is present AND verifies  -> continue (fast path)
+else:
+  refresh = cookie tebha_refresh
+  user = refresh ? verifyRefreshToken(refresh) : null
+  if !user -> continue (anonymous)
+  token = signAccessToken(user)
+  reflect token into the current request (this render sees it)
+  set tebha_session on the response (browser gets the fresh cookie)
+```
+
+This keeps access tokens short-lived (30 min) while the user stays logged in for
+up to 90 days, with **zero** database round-trips on the edge.
 
 ### Client-side session & gating
 
@@ -91,21 +131,27 @@ touch their own addresses, orders, and reviews.
 - `useAuthModal()` exposes `requireLogin(cb?)` and `withAuth(action)` to run an
   action only when logged in (opening the login modal otherwise).
 
+### Logout
+
+`clearSession()` (via the logout route) deletes both `tebha_session` and
+`tebha_refresh`. With no valid refresh cookie, the middleware can no longer
+re-mint an access token, so the user is fully signed out.
+
 ### Dev-mock (no Resend)
 
-When `RESEND_API_KEY` is unset, `emailEnabled` is false
-and the request route runs in **mock mode**: the code is the fixed value
-**`000000`**, no email is sent, and the response includes `mock: true` so the UI
-can hint the tester. The verify step is unchanged. This requires Appwrite to be
-configured (the bridge needs `users.createToken`); without Appwrite,
-`/api/auth/session` returns **503**.
+When `RESEND_API_KEY` is unset, `emailEnabled` is false and the request route
+runs in **mock mode**: the code is the fixed value **`000000`**, no email is
+sent, and the response includes `mock: true` so the UI can hint the tester. The
+verify step is unchanged, but it still requires **MongoDB** (to upsert the user);
+without `MONGODB_URI`, `/api/auth/session` returns **503**.
 
 ---
 
 ## Admin auth: email + password + signed cookie
 
 Admins log in with a **password**, not OTP. Sessions are a stateless signed
-cookie — no server-side session store.
+cookie — no server-side session store. This system is **unchanged** by the
+migration except that credentials are now checked against MongoDB.
 
 | Piece | File | Role |
 | --- | --- | --- |
@@ -118,11 +164,11 @@ cookie — no server-side session store.
 ```
 POST /api/admin/auth { email, password }
   - verifyAdminCredentials():
-      Appwrite configured -> look up admin_users by email, bcrypt.compare
-      not configured       -> dev admin: admin@tebha.in / admin123
+      Mongo configured -> look up admin_users by email, bcrypt.compare
+      not configured    -> dev admin: admin@tebha.in / admin123
   - On success: createAdminToken({ id, email, name, role })
       payload { ...admin, exp: now + 12h }, base64url + HMAC(ADMIN_SESSION_SECRET)
-  - Set HTTP-only cookie `tebha_admin` (12 h)
+  - Set HTTP-only cookie tebha_admin (12 h)
   - Respond { ok, admin: { name, role } }
 
 DELETE /api/admin/auth
@@ -139,5 +185,4 @@ DELETE /api/admin/auth
   parses to `null`.
 
 Admin data is **never** written straight from client components — it always
-flows through `requireAdminApi()`-guarded Route Handlers using
-`createAdminClient()`.
+flows through `requireAdminApi()`-guarded Route Handlers.

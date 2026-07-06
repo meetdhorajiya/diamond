@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 
 import { requireAdminApi } from "@/lib/admin/session";
-import { createAdminClient, DB_ID } from "@/lib/appwrite/server";
-import { COLLECTIONS } from "@/lib/constants";
+import { dbConnect } from "@/lib/mongodb";
+import { OrderModel, toDTO } from "@/lib/models";
+import { mongoEnabled } from "@/lib/env";
 import { orderStatusSchema } from "@/lib/validations";
+import type { Order } from "@/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,6 +15,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const session = await requireAdminApi();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  if (!mongoEnabled) {
+    return NextResponse.json({ error: "Database is not configured" }, { status: 503 });
   }
 
   const { id } = await params;
@@ -30,11 +36,19 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   }
 
   try {
-    const { databases } = createAdminClient();
-    const doc = await databases.updateDocument(DB_ID, COLLECTIONS.orders, id, {
-      status: parsed.data.status,
-    });
-    return NextResponse.json({ order: doc });
+    await dbConnect();
+    const doc = await OrderModel.findByIdAndUpdate(
+      id,
+      { status: parsed.data.status },
+      { new: true },
+    ).lean();
+
+    if (!doc) {
+      return NextResponse.json({ error: "Order not found" }, { status: 404 });
+    }
+
+    // items/address are stored natively as objects — toDTO preserves them.
+    return NextResponse.json({ order: toDTO<Order>(doc) });
   } catch (err) {
     console.error("[admin/orders] update failed", err);
     return NextResponse.json({ error: "Could not update order" }, { status: 500 });

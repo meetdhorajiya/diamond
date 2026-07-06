@@ -3,8 +3,8 @@ import sharp from "sharp";
 import { InputFile } from "node-appwrite/file";
 
 import { requireAdminApi } from "@/lib/admin/session";
-import { createAdminClient, ID } from "@/lib/appwrite/server";
-import { publicEnv } from "@/lib/env";
+import { createStorageClient, fileUrl, ID } from "@/lib/appwrite/server";
+import { appwriteStorageEnabled } from "@/lib/env";
 import { BUCKETS, MAX_IMAGE_BYTES } from "@/lib/constants";
 
 export const runtime = "nodejs";
@@ -12,16 +12,17 @@ export const dynamic = "force-dynamic";
 
 const ALLOWED_MIME = ["image/jpeg", "image/png", "image/webp"];
 
-/** Build a public view URL for a stored file (mirrors client `fileUrl`). */
-function fileViewUrl(bucketId: string, fileId: string): string {
-  return `${publicEnv.appwriteEndpoint}/storage/buckets/${bucketId}/files/${fileId}/view?project=${publicEnv.appwriteProjectId}`;
-}
-
 /** Accept one image, convert to WebP, upload to product-images bucket. */
 export async function POST(req: Request) {
   const session = await requireAdminApi();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!appwriteStorageEnabled) {
+    return NextResponse.json(
+      { error: "Image storage is not configured on the server." },
+      { status: 503 },
+    );
   }
 
   let form: FormData;
@@ -56,7 +57,7 @@ export async function POST(req: Request) {
       .webp({ quality: 82 })
       .toBuffer();
 
-    const { storage } = createAdminClient();
+    const { storage } = createStorageClient();
     const fileId = ID.unique();
     const created = await storage.createFile(
       BUCKETS.productImages,
@@ -64,7 +65,7 @@ export async function POST(req: Request) {
       InputFile.fromBuffer(webp, `${fileId}.webp`),
     );
 
-    return NextResponse.json({ url: fileViewUrl(BUCKETS.productImages, created.$id) }, { status: 201 });
+    return NextResponse.json({ url: fileUrl(BUCKETS.productImages, created.$id) }, { status: 201 });
   } catch (err) {
     console.error("[admin/upload] failed", err);
     return NextResponse.json({ error: "Could not upload image" }, { status: 500 });

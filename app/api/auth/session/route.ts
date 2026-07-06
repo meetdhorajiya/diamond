@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { z } from "zod";
-import { createAdminClient, DB_ID, ID, Query } from "@/lib/appwrite/server";
-import { appwriteServerEnabled } from "@/lib/env";
-import { COLLECTIONS } from "@/lib/constants";
+import { dbConnect } from "@/lib/mongodb";
+import { UserModel, toDTO } from "@/lib/models";
+import { mongoEnabled } from "@/lib/env";
+import { setSession } from "@/lib/session";
 import { OTP_COOKIE, MAX_OTP_ATTEMPTS, readOtp, signOtp, verifyOtpCode } from "@/lib/otp";
+import type { SessionUser, UserProfile } from "@/types";
 
 export const runtime = "nodejs";
 
@@ -14,14 +16,14 @@ const schema = z.object({
 });
 
 /**
- * Verify the emailed OTP, then find/create the Appwrite user and mint a
- * Custom Token the client exchanges for a session. Appwrite permissions
- * secure all data thereafter.
+ * Verify the emailed OTP, then find/create the MongoDB user and open a Next.js
+ * session (HttpOnly cookie). No Appwrite, no custom token — the cookie set here
+ * authenticates all subsequent same-origin requests.
  */
 export async function POST(req: Request) {
-  if (!appwriteServerEnabled) {
+  if (!mongoEnabled) {
     return NextResponse.json(
-      { error: "Login is unavailable — Appwrite is not configured on the server." },
+      { error: "Login is unavailable — the database is not configured." },
       { status: 503 },
     );
   }
@@ -66,50 +68,28 @@ export async function POST(req: Request) {
   jar.delete(OTP_COOKIE);
 
   try {
-    const { users, databases } = createAdminClient();
+    await dbConnect();
 
-    let userId: string | null = null;
-    try {
-      const existing = await users.list([Query.equal("email", email), Query.limit(1)]);
-      if (existing.total > 0) userId = existing.users[0].$id;
-    } catch {
-      /* fall through to create */
-    }
+    const profile = toDTO<UserProfile>(
+      await UserModel.findOneAndUpdate(
+        { email },
+        { $setOnInsert: { email, role: "customer" } },
+        { upsert: true, new: true },
+      ).lean(),
+    );
 
-    if (!userId) {
-      const created = await users.create(ID.unique(), email);
-      userId = created.$id;
-    }
-    // Mark the email verified (we just proved ownership).
-    await users.updateEmailVerification(userId, true).catch(() => {});
+    if (!profile) throw new Error("User upsert failed");
 
-    await ensureUserProfile(databases, userId, email);
+    const user: SessionUser = {
+      id: profile.$id,
+      email: profile.email,
+      name: profile.name,
+    };
 
-    const token = await users.createToken(userId);
-    return NextResponse.json({ userId, secret: token.secret });
+    await setSession(user);
+    return NextResponse.json({ ok: true, user });
   } catch (err) {
-    console.error("[auth/session] bridge error:", err);
+    console.error("[auth/session] login error:", err);
     return NextResponse.json({ error: "Login failed. Please try again." }, { status: 500 });
-  }
-}
-
-async function ensureUserProfile(
-  databases: ReturnType<typeof createAdminClient>["databases"],
-  userId: string,
-  email: string,
-) {
-  try {
-    await databases.getDocument(DB_ID, COLLECTIONS.users, userId);
-  } catch {
-    const { Permission, Role } = await import("node-appwrite");
-    await databases
-      .createDocument(
-        DB_ID,
-        COLLECTIONS.users,
-        userId,
-        { appwriteId: userId, email, role: "customer" },
-        [Permission.read(Role.user(userId)), Permission.update(Role.user(userId))],
-      )
-      .catch((e) => console.error("[auth/session] profile upsert:", e));
   }
 }

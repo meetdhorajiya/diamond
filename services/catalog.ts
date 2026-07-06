@@ -1,8 +1,10 @@
 import "server-only";
 
-import { createAdminClient, DB_ID, Query } from "@/lib/appwrite/server";
-import { appwriteServerEnabled } from "@/lib/env";
-import { COLLECTIONS, type SortOption } from "@/lib/constants";
+import type { FilterQuery, SortOrder } from "mongoose";
+import { dbConnect } from "@/lib/mongodb";
+import { ProductModel, CategoryModel, BannerModel, ReviewModel, toDTO, toDTOs } from "@/lib/models";
+import { mongoEnabled } from "@/lib/env";
+import { type SortOption } from "@/lib/constants";
 import {
   productFixtures,
   categoryFixtures,
@@ -81,41 +83,45 @@ function sortProducts(list: Product[], sort?: ProductFilters["sort"]): Product[]
   return sorted;
 }
 
+/** Map the sort option to a Mongoose sort spec. */
+function sortSpec(sort?: ProductFilters["sort"]): Record<string, SortOrder> {
+  switch (sort) {
+    case "price_asc":
+      return { price: 1 };
+    case "price_desc":
+      return { price: -1 };
+    case "popularity":
+      return { ratingCount: -1 };
+    default:
+      return { createdAt: -1 };
+  }
+}
+
 // ---- Public API -------------------------------------------------------------
 
 export async function getProducts(filters: ProductFilters = {}): Promise<Product[]> {
-  if (!appwriteServerEnabled) {
+  if (!mongoEnabled) {
     const list = filterFixtures(filters);
     return filters.limit ? list.slice(0, filters.limit) : list;
   }
 
   try {
-    const { databases } = createAdminClient();
-    const queries = [Query.equal("status", "active"), Query.limit(filters.limit ?? 60)];
-    if (filters.q) queries.push(Query.search("name", filters.q));
-    if (filters.category) queries.push(Query.equal("categorySlug", filters.category));
-    if (filters.trending) queries.push(Query.equal("trending", true));
-    if (filters.bestSeller) queries.push(Query.equal("bestSeller", true));
-    if (filters.featured) queries.push(Query.equal("featured", true));
-    if (filters.inStock) queries.push(Query.greaterThan("stock", 0));
+    await dbConnect();
+    const where: FilterQuery<Product> = { status: "active" };
+    if (filters.q) where.name = { $regex: filters.q, $options: "i" };
+    if (filters.category) where.categorySlug = filters.category;
+    if (filters.trending) where.trending = true;
+    if (filters.bestSeller) where.bestSeller = true;
+    if (filters.featured) where.featured = true;
+    if (filters.inStock) where.stock = { $gt: 0 };
 
-    switch (filters.sort) {
-      case "price_asc":
-        queries.push(Query.orderAsc("price"));
-        break;
-      case "price_desc":
-        queries.push(Query.orderDesc("price"));
-        break;
-      case "popularity":
-        queries.push(Query.orderDesc("ratingCount"));
-        break;
-      default:
-        queries.push(Query.orderDesc("$createdAt"));
-    }
+    const docs = await ProductModel.find(where)
+      .sort(sortSpec(filters.sort))
+      .limit(filters.limit ?? 60)
+      .lean();
 
-    const res = await databases.listDocuments(DB_ID, COLLECTIONS.products, queries);
-    let list = res.documents as unknown as Product[];
-    // Client-side refinement for filters Appwrite can't combine cheaply.
+    let list = toDTOs<Product>(docs);
+    // Client-side refinement for filters that don't map cleanly to a single query.
     if (filters.color) list = list.filter((p) => p.colors?.includes(filters.color!));
     if (filters.size) list = list.filter((p) => p.sizes?.includes(filters.size!));
     if (typeof filters.minPrice === "number")
@@ -132,16 +138,13 @@ export async function getProducts(filters: ProductFilters = {}): Promise<Product
 }
 
 export async function getProductBySlug(slug: string): Promise<Product | null> {
-  if (!appwriteServerEnabled) {
+  if (!mongoEnabled) {
     return productFixtures.find((p) => p.slug === slug) ?? null;
   }
   try {
-    const { databases } = createAdminClient();
-    const res = await databases.listDocuments(DB_ID, COLLECTIONS.products, [
-      Query.equal("slug", slug),
-      Query.limit(1),
-    ]);
-    return (res.documents[0] as unknown as Product) ?? null;
+    await dbConnect();
+    const doc = await ProductModel.findOne({ slug }).lean();
+    return toDTO<Product>(doc) ?? null;
   } catch (err) {
     console.error("[catalog] getProductBySlug fell back to fixtures:", err);
     return productFixtures.find((p) => p.slug === slug) ?? null;
@@ -154,45 +157,51 @@ export async function getRelatedProducts(product: Product, limit = 4): Promise<P
 }
 
 export async function getCategories(): Promise<Category[]> {
-  if (!appwriteServerEnabled) return [...categoryFixtures].sort((a, b) => a.order - b.order);
+  if (!mongoEnabled) return [...categoryFixtures].sort((a, b) => a.order - b.order);
   try {
-    const { databases } = createAdminClient();
-    const res = await databases.listDocuments(DB_ID, COLLECTIONS.categories, [
-      Query.orderAsc("order"),
-      Query.limit(50),
-    ]);
-    return res.documents as unknown as Category[];
+    await dbConnect();
+    const docs = await CategoryModel.find().sort({ order: 1 }).limit(50).lean();
+    return toDTOs<Category>(docs);
   } catch {
     return [...categoryFixtures].sort((a, b) => a.order - b.order);
   }
 }
 
 export async function getBanners(): Promise<Banner[]> {
-  if (!appwriteServerEnabled) return bannerFixtures.filter((b) => b.active);
+  if (!mongoEnabled) return bannerFixtures.filter((b) => b.active);
   try {
-    const { databases } = createAdminClient();
-    const res = await databases.listDocuments(DB_ID, COLLECTIONS.banners, [
-      Query.equal("active", true),
-      Query.orderAsc("order"),
-      Query.limit(10),
-    ]);
-    return res.documents as unknown as Banner[];
+    await dbConnect();
+    const docs = await BannerModel.find({ active: true }).sort({ order: 1 }).limit(10).lean();
+    return toDTOs<Banner>(docs);
   } catch {
     return bannerFixtures.filter((b) => b.active);
   }
 }
 
 export async function getProductReviews(productId: string): Promise<Review[]> {
-  if (!appwriteServerEnabled) return reviewFixtures.filter((r) => r.productId === productId);
+  if (!mongoEnabled) return reviewFixtures.filter((r) => r.productId === productId);
   try {
-    const { databases } = createAdminClient();
-    const res = await databases.listDocuments(DB_ID, COLLECTIONS.reviews, [
-      Query.equal("productId", productId),
-      Query.orderDesc("$createdAt"),
-      Query.limit(50),
-    ]);
-    return res.documents as unknown as Review[];
+    await dbConnect();
+    const docs = await ReviewModel.find({ productId }).sort({ createdAt: -1 }).limit(50).lean();
+    return toDTOs<Review>(docs);
   } catch {
     return reviewFixtures.filter((r) => r.productId === productId);
   }
+}
+
+/**
+ * Recompute a product's ratingAvg/ratingCount from its reviews and persist them.
+ * Called after a review is created/updated/deleted so the product card stays
+ * in sync. No-op when Mongo is unavailable.
+ */
+export async function recomputeProductRating(productId: string): Promise<void> {
+  if (!mongoEnabled) return;
+  await dbConnect();
+  const reviews = toDTOs<Review>(await ReviewModel.find({ productId }).select("rating").lean());
+  const ratingCount = reviews.length;
+  const ratingAvg =
+    ratingCount > 0
+      ? Math.round((reviews.reduce((sum, r) => sum + (r.rating ?? 0), 0) / ratingCount) * 10) / 10
+      : 0;
+  await ProductModel.updateOne({ _id: productId }, { $set: { ratingAvg, ratingCount } });
 }

@@ -80,6 +80,7 @@ export const SORT_OPTIONS = [
 
 export type SortOption = (typeof SORT_OPTIONS)[number]["value"];
 
-export const SESSION_COOKIE = "tebha_session";
+export const SESSION_COOKIE = "tebha_session"; // customer access JWT
+export const SESSION_REFRESH_COOKIE = "tebha_refresh"; // customer refresh JWT
 export const ADMIN_SESSION_COOKIE = "tebha_admin";
 export const GUEST_CART_KEY = "tebha_guest_cart";

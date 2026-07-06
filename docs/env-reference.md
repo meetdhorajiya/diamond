@@ -1,8 +1,9 @@
 # Environment variable reference
 
-Copy `.env.example` to **`.env.local`** (read by Next.js at dev/build/runtime)
-and to **`.env`** (read by the `tsx` scripts `npm run setup` / `npm run seed`
-via `dotenv/config`). Keep both files in sync.
+Copy `.env.example` to **`.env`** and fill in real values. A **single `.env`** is
+read by **both** Next.js (dev/build/runtime) and the `tsx` scripts
+(`npm run setup` / `npm run seed`, via `dotenv/config`) — you only need this one
+file.
 
 **Scope:**
 
@@ -19,10 +20,11 @@ via `dotenv/config`). Keep both files in sync.
 
 | Variable | Scope | Required? | Default (if unset) | Description |
 | --- | --- | --- | --- | --- |
-| `NEXT_PUBLIC_APPWRITE_ENDPOINT` | client | yes | `https://cloud.appwrite.io/v1` | Appwrite API endpoint. Cloud default shown; set to your instance URL if self-hosting. |
-| `NEXT_PUBLIC_APPWRITE_PROJECT_ID` | client | yes | `""` | Appwrite project id (Console → Project → Settings). |
-| `NEXT_PUBLIC_APPWRITE_DATABASE_ID` | client | yes | `tebha` | App database id. `npm run setup` creates it if missing. |
-| `APPWRITE_API_KEY` | server | yes | `""` | Privileged API key with databases + storage + users scopes. Used by Route Handlers and setup/seed scripts. |
+| `MONGODB_URI` | server | yes | `""` | MongoDB Atlas SRV connection string — the app database (Mongoose). Unset ⇒ catalog/CMS fall back to fixtures; auth/checkout/admin return 503. |
+| `SESSION_SECRET` | server | yes | `dev-insecure-session-secret-change-me` | Signs/verifies the customer session JWTs (access + refresh cookies, via `jose`). Set a long random string in production. |
+| `NEXT_PUBLIC_APPWRITE_ENDPOINT` | client | yes | `https://cloud.appwrite.io/v1` | Appwrite API endpoint (Storage only). Cloud default shown; set to your instance URL if self-hosting. |
+| `NEXT_PUBLIC_APPWRITE_PROJECT_ID` | client | yes | `""` | Appwrite project id (Console → Project → Settings). Used to build public image view URLs. |
+| `APPWRITE_API_KEY` | server | yes | `""` | Appwrite API key with **Storage** scopes only (buckets + files read/write). Used by the admin image-upload route and by `npm run setup` (auto-creates the buckets). |
 | `RESEND_API_KEY` | server | dev-optional | `""` | Resend API key (sends login OTP). Unset ⇒ mock OTP `000000`, no email. |
 | `EMAIL_FROM` | server | dev-optional | `Tebha <onboarding@resend.dev>` | Sender identity `Name <email>`. `onboarding@resend.dev` needs no domain (test mode delivers only to the account owner). |
 | `AUTH_OTP_SECRET` | server | yes | `dev-insecure-otp-secret-change-me` | Signs/verifies the OTP cookie (HMAC key). Set a long random string in production. |
@@ -34,17 +36,22 @@ via `dotenv/config`). Keep both files in sync.
 
 ## Feature-enable logic
 
-`lib/env.ts` derives boolean flags that the app checks at runtime:
+`lib/env.ts` derives boolean flags that the app checks at runtime. Each flag is
+true only when **all** of its keys are set to a non-empty value:
 
 | Flag | True when | Effect when false |
 | --- | --- | --- |
-| `appwritePublicEnabled` | project id + endpoint set | Browser Appwrite SDK inert |
-| `appwriteServerEnabled` | `APPWRITE_API_KEY` set **and** public enabled | Data reads fall back to fixtures; login/checkout return 503 |
-| `emailEnabled` | `RESEND_API_KEY` set | OTP uses mock code `000000` (`useMockOtp = true`) |
-| `razorpayEnabled` | `NEXT_PUBLIC_RAZORPAY_KEY_ID` + `RAZORPAY_KEY_SECRET` set | Checkout disabled (503) |
+| `mongoEnabled` | `MONGODB_URI` set | Catalog/CMS reads fall back to bundled **fixtures**; auth/checkout/admin data routes return **503** |
+| `appwriteStorageEnabled` | `APPWRITE_API_KEY` **and** `NEXT_PUBLIC_APPWRITE_PROJECT_ID` set | Image upload returns a clear error; existing image URLs still render |
+| `emailEnabled` | `RESEND_API_KEY` set | OTP uses mock code `000000` (`useMockOtp = true`), no email sent |
+| `razorpayEnabled` | `NEXT_PUBLIC_RAZORPAY_KEY_ID` **and** `RAZORPAY_KEY_SECRET` set | Checkout disabled (503) |
 
-`integrationStatus()` reports each integration as `live` / `mock` /
-`public-only` / `disabled` and is logged once at server boot.
+`integrationStatus()` reports each integration as `live` / `fixtures` / `mock` /
+`disabled` and is logged once at server boot.
+
+> **Note:** the old `appwritePublicEnabled` / `appwriteServerEnabled` flags are
+> **gone**. Data availability is now governed solely by `mongoEnabled`;
+> Appwrite's flag (`appwriteStorageEnabled`) only gates image uploads.
 
 ## Generating secrets
 
@@ -52,10 +59,12 @@ via `dotenv/config`). Keep both files in sync.
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-Use distinct random values for `AUTH_OTP_SECRET` and `ADMIN_SESSION_SECRET`.
+Use distinct random values for `SESSION_SECRET`, `AUTH_OTP_SECRET`, and
+`ADMIN_SESSION_SECRET`.
 
 ## Vercel note
 
 Add every variable in **Project → Settings → Environment Variables**. The
 `NEXT_PUBLIC_*` values are baked in at **build time**, so a change to them
-requires a redeploy.
+requires a redeploy. For Atlas, allow network access from `0.0.0.0/0` — Vercel's
+egress IPs are dynamic.

@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 
-import { createAdminClient, DB_ID, Query } from "@/lib/appwrite/server";
-import { appwriteServerEnabled } from "@/lib/env";
-import { COLLECTIONS } from "@/lib/constants";
+import { dbConnect } from "@/lib/mongodb";
+import { ProductModel, ReviewModel, toDTOs } from "@/lib/models";
+import { mongoEnabled } from "@/lib/env";
 import { requireAdminApi } from "@/lib/admin/session";
 import { reviewFixtures, productFixtures } from "@/lib/data/fixtures";
 import type { Product, Review } from "@/types";
@@ -22,7 +22,7 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  if (!appwriteServerEnabled) {
+  if (!mongoEnabled) {
     const nameById = new Map(productFixtures.map((p) => [p.$id, p]));
     const rows: AdminReviewRow[] = reviewFixtures
       .slice()
@@ -39,25 +39,17 @@ export async function GET() {
   }
 
   try {
-    const { databases } = createAdminClient();
-    const res = await databases.listDocuments(DB_ID, COLLECTIONS.reviews, [
-      Query.orderDesc("$createdAt"),
-      Query.limit(200),
-    ]);
-    const reviews = res.documents as unknown as Review[];
+    await dbConnect();
+    const reviewDocs = await ReviewModel.find().sort({ createdAt: -1 }).limit(200).lean();
+    const reviews = toDTOs<Review>(reviewDocs);
 
     // Hydrate product name/slug for each distinct product id.
     const ids = [...new Set(reviews.map((r) => r.productId))];
-    const products = new Map<string, Product>();
-    await Promise.all(
-      ids.map(async (id) => {
-        try {
-          const doc = await databases.getDocument(DB_ID, COLLECTIONS.products, id);
-          products.set(id, doc as unknown as Product);
-        } catch {
-          // product may have been deleted — leave unmapped
-        }
-      }),
+    const productDocs = await ProductModel.find({ _id: { $in: ids } })
+      .select({ name: 1, slug: 1 })
+      .lean();
+    const products = new Map<string, Product>(
+      toDTOs<Product>(productDocs).map((p) => [p.$id, p]),
     );
 
     const rows: AdminReviewRow[] = reviews.map((r) => {

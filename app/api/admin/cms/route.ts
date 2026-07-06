@@ -1,16 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import {
-  createAdminClient,
-  DB_ID,
-  ID,
-  Query,
-  Permission,
-  Role,
-} from "@/lib/appwrite/server";
-import { appwriteServerEnabled } from "@/lib/env";
-import { COLLECTIONS } from "@/lib/constants";
+import { dbConnect } from "@/lib/mongodb";
+import { CmsPageModel, toDTO } from "@/lib/models";
+import { mongoEnabled } from "@/lib/env";
 import { requireAdminApi } from "@/lib/admin/session";
 import type { CmsPage } from "@/types";
 
@@ -31,7 +24,7 @@ export async function PUT(req: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  if (!appwriteServerEnabled) {
+  if (!mongoEnabled) {
     return NextResponse.json(
       { error: "Editing is not available in demo mode." },
       { status: 503 },
@@ -48,34 +41,15 @@ export async function PUT(req: Request) {
   }
 
   try {
-    const { databases } = createAdminClient();
+    await dbConnect();
 
-    const existing = await databases.listDocuments(DB_ID, COLLECTIONS.cmsPages, [
-      Query.equal("key", input.key),
-      Query.limit(1),
-    ]);
+    const doc = await CmsPageModel.findOneAndUpdate(
+      { key: input.key },
+      { key: input.key, title: input.title, content: input.content },
+      { new: true, upsert: true, setDefaultsOnInsert: true },
+    ).lean();
 
-    const data = { key: input.key, title: input.title, content: input.content };
-
-    let page: CmsPage;
-    if (existing.documents[0]) {
-      page = (await databases.updateDocument(
-        DB_ID,
-        COLLECTIONS.cmsPages,
-        existing.documents[0].$id,
-        data,
-      )) as unknown as CmsPage;
-    } else {
-      page = (await databases.createDocument(
-        DB_ID,
-        COLLECTIONS.cmsPages,
-        ID.unique(),
-        data,
-        [Permission.read(Role.any())],
-      )) as unknown as CmsPage;
-    }
-
-    return NextResponse.json({ ok: true, page });
+    return NextResponse.json({ ok: true, page: toDTO<CmsPage>(doc) });
   } catch (err) {
     console.error("[admin/cms] upsert failed:", err);
     return NextResponse.json({ error: "Could not save page" }, { status: 500 });

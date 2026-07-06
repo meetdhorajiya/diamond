@@ -1,16 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import {
-  createAdminClient,
-  DB_ID,
-  ID,
-  Query,
-  Permission,
-  Role,
-} from "@/lib/appwrite/server";
-import { appwriteServerEnabled } from "@/lib/env";
-import { COLLECTIONS } from "@/lib/constants";
+import { dbConnect } from "@/lib/mongodb";
+import { BannerModel, toDTO, toDTOs } from "@/lib/models";
+import { mongoEnabled } from "@/lib/env";
 import { requireAdminApi } from "@/lib/admin/session";
 import { bannerFixtures } from "@/lib/data/fixtures";
 import type { Banner } from "@/types";
@@ -35,19 +28,16 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  if (!appwriteServerEnabled) {
+  if (!mongoEnabled) {
     const banners = [...bannerFixtures].sort((a, b) => a.order - b.order);
     return NextResponse.json({ banners, live: false });
   }
 
   try {
-    const { databases } = createAdminClient();
-    const res = await databases.listDocuments(DB_ID, COLLECTIONS.banners, [
-      Query.orderAsc("order"),
-      Query.limit(50),
-    ]);
+    await dbConnect();
+    const docs = await BannerModel.find().sort({ order: 1 }).limit(50).lean();
     return NextResponse.json({
-      banners: res.documents as unknown as Banner[],
+      banners: toDTOs<Banner>(docs),
       live: true,
     });
   } catch (err) {
@@ -63,7 +53,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  if (!appwriteServerEnabled) {
+  if (!mongoEnabled) {
     return NextResponse.json(
       { error: "Editing is not available in demo mode." },
       { status: 503 },
@@ -80,23 +70,18 @@ export async function POST(req: Request) {
   }
 
   try {
-    const { databases } = createAdminClient();
-    const banner = (await databases.createDocument(
-      DB_ID,
-      COLLECTIONS.banners,
-      ID.unique(),
-      {
-        image: input.image,
-        title: input.title,
-        subtitle: input.subtitle || "",
-        ctaLabel: input.ctaLabel || "",
-        ctaLink: input.ctaLink || "",
-        order: input.order,
-        active: input.active,
-      },
-      [Permission.read(Role.any())],
-    )) as unknown as Banner;
+    await dbConnect();
+    const created = await BannerModel.create({
+      image: input.image,
+      title: input.title,
+      subtitle: input.subtitle || "",
+      ctaLabel: input.ctaLabel || "",
+      ctaLink: input.ctaLink || "",
+      order: input.order,
+      active: input.active,
+    });
 
+    const banner = toDTO<Banner>(created.toObject());
     return NextResponse.json({ ok: true, banner });
   } catch (err) {
     console.error("[admin/banners] create failed:", err);

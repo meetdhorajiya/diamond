@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 
 import { requireAdminApi } from "@/lib/admin/session";
-import { createAdminClient, DB_ID, Query } from "@/lib/appwrite/server";
-import { COLLECTIONS } from "@/lib/constants";
+import { dbConnect } from "@/lib/mongodb";
+import { OrderModel, toDTOs } from "@/lib/models";
+import { mongoEnabled } from "@/lib/env";
+import type { Order } from "@/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,13 +16,15 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  if (!mongoEnabled) {
+    return NextResponse.json({ error: "Database is not configured" }, { status: 503 });
+  }
+
   try {
-    const { databases } = createAdminClient();
-    const res = await databases.listDocuments(DB_ID, COLLECTIONS.orders, [
-      Query.orderDesc("$createdAt"),
-      Query.limit(200),
-    ]);
-    return NextResponse.json({ orders: res.documents });
+    await dbConnect();
+    const docs = await OrderModel.find().sort({ createdAt: -1 }).limit(200).lean();
+    // items/address are stored natively as objects — toDTO preserves them.
+    return NextResponse.json({ orders: toDTOs<Order>(docs) });
   } catch (err) {
     console.error("[admin/orders] list failed", err);
     return NextResponse.json({ error: "Could not load orders" }, { status: 500 });

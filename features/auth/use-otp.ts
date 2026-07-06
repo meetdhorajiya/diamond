@@ -1,13 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { account } from "@/lib/appwrite/client";
 
 type Stage = "email" | "otp";
 
 /**
  * Email-OTP login hook. Requests a code (emailed via Resend, or dev-mock), then
- * exchanges the verified code for an Appwrite session via the auth bridge.
+ * exchanges the verified code for a session cookie via the auth route.
  */
 export function useOtp(onAuthenticated: () => void | Promise<void>) {
   const [stage, setStage] = React.useState<Stage>("email");
@@ -60,8 +59,7 @@ export function useOtp(onAuthenticated: () => void | Promise<void>) {
           const data = (await res.json().catch(() => ({}))) as { error?: string };
           throw new Error(data.error ?? "Verification failed");
         }
-        const { userId, secret } = (await res.json()) as { userId: string; secret: string };
-        await account.createSession(userId, secret);
+        // The server set the session cookie on a successful response; just refresh.
         await onAuthenticated();
       } catch (err) {
         setError(err instanceof Error ? err.message : "Verification failed");

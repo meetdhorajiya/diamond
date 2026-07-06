@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 
 import { requireAdminApi } from "@/lib/admin/session";
-import { createAdminClient, DB_ID } from "@/lib/appwrite/server";
-import { COLLECTIONS } from "@/lib/constants";
+import { dbConnect } from "@/lib/mongodb";
+import { CategoryModel, ProductModel, toDTO } from "@/lib/models";
+import { mongoEnabled } from "@/lib/env";
 import { productSchema } from "@/lib/validations";
 import { slugify } from "@/lib/utils";
+import type { Category, Product } from "@/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,6 +16,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const session = await requireAdminApi();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  if (!mongoEnabled) {
+    return NextResponse.json({ error: "Database is not configured" }, { status: 503 });
   }
 
   const { id } = await params;
@@ -38,37 +44,45 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     : [];
 
   try {
-    const { databases } = createAdminClient();
+    await dbConnect();
 
     let categorySlug = "";
     try {
-      const cat = await databases.getDocument(DB_ID, COLLECTIONS.categories, data.categoryId);
-      categorySlug = (cat as unknown as { slug?: string }).slug ?? "";
+      const cat = await CategoryModel.findById(data.categoryId).lean();
+      categorySlug = toDTO<Category>(cat)?.slug ?? "";
     } catch {
       categorySlug = "";
     }
 
-    const doc = await databases.updateDocument(DB_ID, COLLECTIONS.products, id, {
-      name: data.name,
-      slug: slugify(data.name),
-      description: data.description,
-      price: data.price,
-      discountPrice: data.discountPrice ?? null,
-      images: images.slice(0, 5),
-      categoryId: data.categoryId,
-      categorySlug,
-      sku: data.sku,
-      stock: data.stock,
-      sizes: data.sizes,
-      colors: data.colors,
-      fabric: data.fabric,
-      trending: data.trending,
-      bestSeller: data.bestSeller,
-      featured: data.featured,
-      status: data.status,
-    });
+    const doc = await ProductModel.findByIdAndUpdate(
+      id,
+      {
+        name: data.name,
+        slug: slugify(data.name),
+        description: data.description,
+        price: data.price,
+        discountPrice: data.discountPrice ?? null,
+        images: images.slice(0, 5),
+        categoryId: data.categoryId,
+        categorySlug,
+        sku: data.sku,
+        stock: data.stock,
+        sizes: data.sizes,
+        colors: data.colors,
+        fabric: data.fabric,
+        trending: data.trending,
+        bestSeller: data.bestSeller,
+        featured: data.featured,
+        status: data.status,
+      },
+      { new: true },
+    ).lean();
 
-    return NextResponse.json({ product: doc });
+    if (!doc) {
+      return NextResponse.json({ error: "Product not found" }, { status: 404 });
+    }
+
+    return NextResponse.json({ product: toDTO<Product>(doc) });
   } catch (err) {
     console.error("[admin/products] update failed", err);
     return NextResponse.json({ error: "Could not update product" }, { status: 500 });
@@ -82,11 +96,15 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  if (!mongoEnabled) {
+    return NextResponse.json({ error: "Database is not configured" }, { status: 503 });
+  }
+
   const { id } = await params;
 
   try {
-    const { databases } = createAdminClient();
-    await databases.deleteDocument(DB_ID, COLLECTIONS.products, id);
+    await dbConnect();
+    await ProductModel.findByIdAndDelete(id);
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("[admin/products] delete failed", err);

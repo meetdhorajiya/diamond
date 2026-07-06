@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 
 import { getCmsPage } from "@/services/cms";
-import { appwriteServerEnabled } from "@/lib/env";
+import { mongoEnabled } from "@/lib/env";
 import { Badge } from "@/components/ui/badge";
 import { CmsEditor } from "@/features/admin/cms-editor";
 
@@ -43,7 +43,7 @@ export default async function AdminCmsEditorPage({
         </Link>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="font-serif text-3xl font-semibold">Edit: {label}</h1>
-          {!appwriteServerEnabled && (
+          {!mongoEnabled && (
             <Badge variant="muted">Demo mode — saving is disabled</Badge>
           )}
         </div>
@@ -53,7 +53,7 @@ export default async function AdminCmsEditorPage({
         pageKey={key}
         initialTitle={page?.title ?? label}
         initialContent={page?.content ?? ""}
-        canSave={appwriteServerEnabled}
+        canSave={mongoEnabled}
       />
     </div>
   );

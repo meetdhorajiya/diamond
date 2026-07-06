@@ -1,7 +1,7 @@
 import "server-only";
 
-import { createAdminClient, DB_ID, ID, Query, Permission, Role } from "@/lib/appwrite/server";
-import { COLLECTIONS } from "@/lib/constants";
+import { dbConnect } from "@/lib/mongodb";
+import { OrderModel, ProductModel, toDTO, toDTOs } from "@/lib/models";
 import { effectivePrice } from "@/lib/utils";
 import type { AddressInput, CreateOrderInput } from "@/lib/validations";
 import type { Order, OrderItem, Product } from "@/types";
@@ -20,15 +20,14 @@ export async function createPendingOrder(
   userId: string,
   input: CreateOrderInput,
 ): Promise<{ orderId: string; orderNo: string; amountPaise: number; total: number }> {
-  const { databases } = createAdminClient();
+  await dbConnect();
 
   const items: OrderItem[] = [];
   for (const line of input.items) {
-    const product = (await databases.getDocument(
-      DB_ID,
-      COLLECTIONS.products,
-      line.productId,
-    )) as unknown as Product;
+    const product = toDTO<Product>(await ProductModel.findById(line.productId).lean());
+    if (!product) {
+      throw new Error("A product in your cart is no longer available");
+    }
     if (product.status !== "active" || product.stock < line.qty) {
       throw new Error(`"${product.name}" is out of stock`);
     }
@@ -48,55 +47,43 @@ export async function createPendingOrder(
   const total = subtotal + SHIPPING;
   const no = orderNo(Date.now());
 
-  const doc = await databases.createDocument(
-    DB_ID,
-    COLLECTIONS.orders,
-    ID.unique(),
-    {
-      userId,
-      orderNo: no,
-      items: JSON.stringify(items),
-      address: JSON.stringify(sanitizeAddress(input.address)),
-      subtotal,
-      shipping: SHIPPING,
-      total,
-      status: "pending",
-      paymentStatus: "created",
-    },
-    [Permission.read(Role.user(userId))],
-  );
+  const created = await OrderModel.create({
+    userId,
+    orderNo: no,
+    items,
+    address: sanitizeAddress(input.address),
+    subtotal,
+    shipping: SHIPPING,
+    total,
+    status: "pending",
+    paymentStatus: "created",
+  });
+  const doc = toDTO<Order>(created.toObject());
+  if (!doc) throw new Error("Failed to create order");
 
   return { orderId: doc.$id, orderNo: no, amountPaise: Math.round(total * 100), total };
 }
 
 /** After signature verification: mark paid, confirm, and decrement stock. */
 export async function markOrderPaid(orderId: string, razorpayPaymentId: string): Promise<void> {
-  const { databases } = createAdminClient();
-  const order = (await databases.getDocument(
-    DB_ID,
-    COLLECTIONS.orders,
-    orderId,
-  )) as unknown as Order & { items: string };
+  await dbConnect();
+  const order = toDTO<Order>(await OrderModel.findById(orderId).lean());
+  if (!order) return;
 
   if (order.paymentStatus === "paid") return; // idempotent
 
-  await databases.updateDocument(DB_ID, COLLECTIONS.orders, orderId, {
-    paymentStatus: "paid",
-    status: "confirmed",
-    razorpayPaymentId,
-  });
+  await OrderModel.updateOne(
+    { _id: orderId },
+    { $set: { paymentStatus: "paid", status: "confirmed", razorpayPaymentId } },
+  );
 
-  const items: OrderItem[] = safeParse(order.items);
-  for (const item of items) {
+  for (const item of order.items) {
     try {
-      const product = (await databases.getDocument(
-        DB_ID,
-        COLLECTIONS.products,
-        item.productId,
-      )) as unknown as Product;
-      await databases.updateDocument(DB_ID, COLLECTIONS.products, item.productId, {
-        stock: Math.max(0, product.stock - item.qty),
-      });
+      await ProductModel.updateOne({ _id: item.productId }, { $inc: { stock: -item.qty } });
+      await ProductModel.updateOne(
+        { _id: item.productId, stock: { $lt: 0 } },
+        { $set: { stock: 0 } },
+      );
     } catch (err) {
       console.error("[orders] stock decrement failed for", item.productId, err);
     }
@@ -104,15 +91,15 @@ export async function markOrderPaid(orderId: string, razorpayPaymentId: string):
 }
 
 export async function attachRazorpayOrder(orderId: string, razorpayOrderId: string): Promise<void> {
-  const { databases } = createAdminClient();
-  await databases.updateDocument(DB_ID, COLLECTIONS.orders, orderId, { razorpayOrderId });
+  await dbConnect();
+  await OrderModel.updateOne({ _id: orderId }, { $set: { razorpayOrderId } });
 }
 
 export async function getOrderById(orderId: string): Promise<Order | null> {
   try {
-    const { databases } = createAdminClient();
-    const doc = await databases.getDocument(DB_ID, COLLECTIONS.orders, orderId);
-    return hydrateOrder(doc);
+    await dbConnect();
+    const doc = await OrderModel.findById(orderId).lean();
+    return toDTO<Order>(doc);
   } catch {
     return null;
   }
@@ -120,13 +107,9 @@ export async function getOrderById(orderId: string): Promise<Order | null> {
 
 export async function getUserOrders(userId: string): Promise<Order[]> {
   try {
-    const { databases } = createAdminClient();
-    const res = await databases.listDocuments(DB_ID, COLLECTIONS.orders, [
-      Query.equal("userId", userId),
-      Query.orderDesc("$createdAt"),
-      Query.limit(100),
-    ]);
-    return res.documents.map(hydrateOrder);
+    await dbConnect();
+    const docs = await OrderModel.find({ userId }).sort({ createdAt: -1 }).limit(100).lean();
+    return toDTOs<Order>(docs);
   } catch {
     return [];
   }
@@ -144,24 +127,5 @@ function sanitizeAddress(a: AddressInput) {
     pincode: a.pincode,
     city: a.city,
     state: a.state,
-  };
-}
-
-function safeParse<T>(value: unknown): T {
-  if (typeof value !== "string") return value as T;
-  try {
-    return JSON.parse(value) as T;
-  } catch {
-    return [] as unknown as T;
-  }
-}
-
-/** Orders store items/address as JSON strings; hydrate them back to objects. */
-function hydrateOrder(doc: unknown): Order {
-  const raw = doc as Record<string, unknown>;
-  return {
-    ...(raw as unknown as Order),
-    items: safeParse<OrderItem[]>(raw.items),
-    address: safeParse(raw.address),
   };
 }

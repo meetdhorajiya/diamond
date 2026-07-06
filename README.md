@@ -15,11 +15,12 @@ Developed by **Runiverse-Technologies**.
 - [Prerequisites](#prerequisites)
 - [Environment variables](#environment-variables)
 - [Setup](#setup)
-  - [1. Appwrite](#1-appwrite)
-  - [2. Resend (email OTP)](#2-resend-email-otp)
-  - [3. Razorpay](#3-razorpay)
-  - [4. Install & configure](#4-install--configure)
-  - [5. Provision the database](#5-provision-the-database)
+  - [1. MongoDB Atlas (database)](#1-mongodb-atlas-database)
+  - [2. Appwrite (image storage only)](#2-appwrite-image-storage-only)
+  - [3. Resend (email OTP)](#3-resend-email-otp)
+  - [4. Razorpay](#4-razorpay)
+  - [5. Install & configure](#5-install--configure)
+  - [6. Provision & seed](#6-provision--seed)
 - [Local development](#local-development)
 - [Production build](#production-build)
 - [Deploying to Vercel](#deploying-to-vercel)
@@ -48,16 +49,20 @@ staff manage products, orders, customers, reviews, banners and CMS pages.
 | Language | TypeScript (strict) |
 | Styling | Tailwind CSS v4 + shadcn/ui (Radix primitives) |
 | State | Zustand (cart), React Context (session / auth modal) |
-| Backend / data | Appwrite Cloud — Database, Storage, Auth (custom token) |
+| Database | MongoDB (Mongoose ODM) — Atlas M0 free tier |
+| Auth | Next.js JWT cookie sessions (access + refresh, via `jose`) |
+| Storage | Appwrite Cloud — image storage only |
 | Email | Resend — login OTP |
 | Payments | Razorpay (Orders + signature verification) |
 | Validation | Zod |
 | Charts | Recharts (admin dashboard) |
 | Icons | lucide-react |
 
-Server logic lives entirely in **Next.js Route Handlers** (`app/api/**`). There
-is no separate backend service — Appwrite provides the database, file storage,
-and the customer identity/session layer.
+**Next.js is the only backend.** Server logic lives entirely in **Next.js Route
+Handlers** (`app/api/**`) and Server Components; **MongoDB** (via Mongoose) is the
+database and **Next.js JWT cookies** are the auth layer. Appwrite is used **only
+for image storage**. There is no separate backend service and the browser never
+talks to a database directly.
 
 ## Features
 
@@ -84,24 +89,27 @@ and the customer identity/session layer.
 ## Prerequisites
 
 - **Node.js 20+** and npm
-- An **Appwrite Cloud** account (or a self-hosted Appwrite instance)
+- A **MongoDB Atlas** account (free **M0** tier is enough) — or any MongoDB URI
+- An **Appwrite Cloud** account (or a self-hosted instance) — **image storage only**
 - A **Resend** account (for sending OTP emails) — optional in dev
 - A **Razorpay** account (test mode is fine) — optional in dev
 
 ## Environment variables
 
-Copy `.env.example` to `.env.local` (read by Next.js) and to `.env` (read by the
-`tsx` setup/seed scripts via `dotenv/config`), then fill in real values.
+Copy `.env.example` to `.env` and fill in real values. A **single `.env`** is read
+by **both** Next.js (dev/build/runtime) and the `tsx` setup/seed scripts (via
+`dotenv/config`) — you only need this one file.
 
 Variables prefixed with `NEXT_PUBLIC_` are exposed to the browser bundle.
 **Everything else is server-only — never expose it to the client.**
 
 | Variable | Scope | Required | What it is / where to get it |
 | --- | --- | --- | --- |
-| `NEXT_PUBLIC_APPWRITE_ENDPOINT` | client | yes | Appwrite API endpoint. Cloud default: `https://cloud.appwrite.io/v1`. Self-hosted: your instance URL. |
-| `NEXT_PUBLIC_APPWRITE_PROJECT_ID` | client | yes | Project id — Appwrite Console → your project → **Settings**. |
-| `NEXT_PUBLIC_APPWRITE_DATABASE_ID` | client | yes | Database id used by the app (default `tebha`). `npm run setup` creates it if missing. |
-| `APPWRITE_API_KEY` | server | yes | Privileged API key with **databases + storage + users** scopes. Used by Route Handlers and the setup/seed scripts. Never ship to the client. |
+| `MONGODB_URI` | server | yes | MongoDB Atlas SRV connection string (the app database). Unset ⇒ catalog/CMS use fixtures; auth/checkout/admin return 503. |
+| `SESSION_SECRET` | server | yes | Long random string that signs the customer session JWTs (access + refresh cookies). |
+| `NEXT_PUBLIC_APPWRITE_ENDPOINT` | client | yes | Appwrite API endpoint (storage only). Cloud default: `https://cloud.appwrite.io/v1`. Self-hosted: your instance URL. |
+| `NEXT_PUBLIC_APPWRITE_PROJECT_ID` | client | yes | Project id — Appwrite Console → your project → **Settings**. Builds public image URLs. |
+| `APPWRITE_API_KEY` | server | yes | Appwrite API key with **Storage** scopes only. Used by the image-upload route and `npm run setup` (auto-creates the buckets). Never ship to the client. |
 | `RESEND_API_KEY` | server | no* | Resend API key — sends the login OTP. Omit to use dev-mock OTP. |
 | `EMAIL_FROM` | server | no* | Sender identity `Name <email>` (default `Tebha <onboarding@resend.dev>`). |
 | `AUTH_OTP_SECRET` | server | yes | Long random string used to sign/verify the OTP cookie. |
@@ -125,25 +133,43 @@ See [`docs/env-reference.md`](docs/env-reference.md) for the full reference.
 
 ## Setup
 
-### 1. Appwrite
+### 1. MongoDB Atlas (database)
+
+1. Create a free account at <https://www.mongodb.com/atlas> and create a
+   **free M0** cluster (any cloud/region).
+2. Under **Database Access**, create a **database user** (username + password).
+3. Under **Network Access**, add `0.0.0.0/0` (allow from anywhere). Vercel's
+   egress IPs are dynamic, so an IP allowlist won't work in production.
+4. Click **Connect → Drivers**, copy the **SRV connection string**, and put it in
+   `MONGODB_URI`. Replace `<password>` with your DB user's password and add the
+   database name in the path, e.g.:
+
+   ```
+   mongodb+srv://user:pass@cluster0.abcde.mongodb.net/tebha?retryWrites=true&w=majority
+   ```
+
+The schema is **code** (`lib/models.ts`) — you do **not** create collections by
+hand. Indexes are ensured by `npm run setup` (see step 6).
+
+### 2. Appwrite (image storage only)
+
+Appwrite is used **only for product/banner image storage** — not for the database
+or auth.
 
 1. Create a project at <https://cloud.appwrite.io> (or on your self-hosted
    instance).
 2. Copy the **Project ID** into `NEXT_PUBLIC_APPWRITE_PROJECT_ID`.
-3. Create an **API key** (Console → **Integrations / API keys**) with these
-   scopes and copy it into `APPWRITE_API_KEY`:
+3. Create an **API key** (Console → **Integrations / API keys**) with **Storage**
+   scopes only and copy it into `APPWRITE_API_KEY`:
 
    | Scope group | Needed scopes |
    | --- | --- |
-   | Databases | `databases.read`, `databases.write`, `collections.read`, `collections.write`, `attributes.read`, `attributes.write`, `indexes.read`, `indexes.write`, `documents.read`, `documents.write` |
    | Storage | `buckets.read`, `buckets.write`, `files.read`, `files.write` |
-   | Auth | `users.read`, `users.write` |
 
-4. Leave `NEXT_PUBLIC_APPWRITE_DATABASE_ID` as `tebha` (or choose your own).
+The two buckets (`product-images`, `banner-images`) are **auto-created** by
+`npm run setup` — you don't create them by hand.
 
-The schema is code — you do **not** create collections by hand. See step 5.
-
-### 2. Resend (email OTP)
+### 3. Resend (email OTP)
 
 1. Create an account at <https://resend.com>.
 2. Create an **API key** at <https://resend.com/api-keys> and put it in
@@ -153,9 +179,10 @@ The schema is code — you do **not** create collections by hand. See step 5.
    own account email**. To send to any address, **verify a domain** under
    **Domains** and use a sender on it, e.g. `Tebha <no-reply@tebha.in>`.
 
-If you skip Resend, login still works locally using the dev-mock OTP `000000`.
+If you skip Resend, login still works locally using the dev-mock OTP `000000`
+(as long as MongoDB is configured — the verify step upserts the user).
 
-### 3. Razorpay
+### 4. Razorpay
 
 1. Create an account at <https://razorpay.com> and switch to **Test mode**.
 2. Under **Settings → API Keys**, generate keys. Put the key id in both
@@ -166,25 +193,24 @@ If you skip Resend, login still works locally using the dev-mock OTP `000000`.
 If you skip Razorpay, the storefront works but checkout returns a friendly
 "payments not configured" message.
 
-### 4. Install & configure
+### 5. Install & configure
 
 ```bash
 npm install
-cp .env.example .env.local   # fill in values
-cp .env.example .env         # same values, for the setup/seed scripts
+cp .env.example .env   # fill in values — one file, used by Next.js AND the scripts
 ```
 
-### 5. Provision the database
+### 6. Provision & seed
 
-Run the idempotent schema-as-code setup, then seed demo data:
+Run the idempotent setup, then seed demo data:
 
 ```bash
-npm run setup   # creates the database, all collections, indexes, buckets
-npm run seed    # loads demo categories, products, banners, CMS, admin user
+npm run setup   # ensures MongoDB indexes + creates the two Appwrite Storage buckets
+npm run seed    # loads demo categories, products, banners, CMS, admin user into MongoDB
 ```
 
 `npm run setup` is safe to re-run — existing resources are treated as
-"already exists" and skipped. See [`docs/appwrite-schema.md`](docs/appwrite-schema.md).
+"already exists" and skipped. See [`docs/data-model.md`](docs/data-model.md).
 
 ## Local development
 
@@ -212,8 +238,8 @@ npm start
    `NEXT_PUBLIC_*` ones must be present at build time.
 4. Set `NEXT_PUBLIC_SITE_URL` to your production domain.
 5. Run `npm run setup` and `npm run seed` **once** against your production
-   Appwrite project (locally, with production values in `.env`). Vercel does not
-   run these scripts.
+   MongoDB cluster + Appwrite project (locally, with production values in `.env`).
+   Vercel does not run these scripts.
 6. Deploy. Verify `/` loads and `/admin` login works.
 
 > Do **not** run `setup`/`seed` from the Vercel build — they are one-off
@@ -225,7 +251,7 @@ npm start
   and excluded from search-engine indexing).
 - Login is **email + password** (not OTP).
 - **Dev credentials:** `admin@tebha.in` / `admin123`.
-- In production, admins live in the `admin_users` collection (seeded by
+- In production, admins live in the `admin_users` MongoDB collection (seeded by
   `npm run seed`); change the password there. See
   [`docs/admin-guide.md`](docs/admin-guide.md).
 
@@ -237,22 +263,24 @@ Every external integration is optional at boot. Feature code checks
 | Missing keys | Behaviour |
 | --- | --- |
 | **Resend** | OTP runs in **mock mode** — the fixed code **`000000`** is accepted and no email is sent. |
-| **Appwrite** | Catalog/CMS reads fall back to bundled **fixtures**; login and checkout are disabled with a clear message. The dev admin (`admin@tebha.in` / `admin123`) still works. |
+| **MongoDB** | Catalog/CMS reads fall back to bundled **fixtures**; login, checkout and admin data are disabled with a clear message (HTTP 503). The dev admin (`admin@tebha.in` / `admin123`) still works. |
+| **Appwrite** | Image **upload** returns a clear error; existing image URLs still render. |
 | **Razorpay** | Checkout is disabled and returns a friendly "payments not configured" message (HTTP 503). |
 
 This lets a developer clone the repo and see a working storefront before wiring
-up any third-party account.
+up any third-party account. The flags are `mongoEnabled`, `appwriteStorageEnabled`,
+`emailEnabled`, and `razorpayEnabled` (see `lib/env.ts`).
 
 ## Further documentation
 
 | Doc | Contents |
 | --- | --- |
-| [`docs/architecture.md`](docs/architecture.md) | System overview, data-flow diagram, folder structure, rendering strategy |
-| [`docs/auth-flow.md`](docs/auth-flow.md) | Email-OTP → Appwrite custom-token bridge; admin auth |
+| [`docs/architecture.md`](docs/architecture.md) | System overview, data-flow diagram, cached Mongo connection, edge session refresh, folder structure |
+| [`docs/auth-flow.md`](docs/auth-flow.md) | Email-OTP → JWT-cookie session (access + refresh); middleware refresh; admin auth |
 | [`docs/payment-flow.md`](docs/payment-flow.md) | Razorpay create-order → verify → confirm → decrement stock |
-| [`docs/env-reference.md`](docs/env-reference.md) | Full environment-variable table |
+| [`docs/env-reference.md`](docs/env-reference.md) | Full environment-variable + feature-flag table |
 | [`docs/admin-guide.md`](docs/admin-guide.md) | Non-technical guide to the CRM |
-| [`docs/appwrite-schema.md`](docs/appwrite-schema.md) | Collections, attributes, indexes, permissions |
+| [`docs/data-model.md`](docs/data-model.md) | MongoDB/Mongoose collections, fields, indexes, DTO shape |
 
 ---
 

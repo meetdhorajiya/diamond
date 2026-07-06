@@ -1,13 +1,14 @@
 import "server-only";
 
 import bcrypt from "bcryptjs";
-import { createAdminClient, DB_ID, Query } from "@/lib/appwrite/server";
-import { appwriteServerEnabled } from "@/lib/env";
-import { COLLECTIONS } from "@/lib/constants";
+import { dbConnect } from "@/lib/mongodb";
+import { AdminUserModel, toDTO } from "@/lib/models";
+import { mongoEnabled } from "@/lib/env";
 import type { AdminSession } from "@/lib/admin/session";
+import type { AdminUser } from "@/types";
 
 /**
- * Dev fallback admin — used only when Appwrite is not configured so the CRM is
+ * Dev fallback admin — used only when Mongo is not configured so the CRM is
  * still reachable locally. In production, admins live in the `admin_users`
  * collection (seeded by scripts/seed.ts).
  */
@@ -27,7 +28,7 @@ export async function verifyAdminCredentials(
 ): Promise<Omit<AdminSession, "exp"> | null> {
   const normalized = email.trim().toLowerCase();
 
-  if (!appwriteServerEnabled) {
+  if (!mongoEnabled) {
     if (normalized === DEV_ADMIN.email && (await bcrypt.compare(password, DEV_ADMIN.passwordHash))) {
       const { id, email: e, name, role } = DEV_ADMIN;
       return { id, email: e, name, role };
@@ -36,14 +37,12 @@ export async function verifyAdminCredentials(
   }
 
   try {
-    const { databases } = createAdminClient();
-    const res = await databases.listDocuments(DB_ID, COLLECTIONS.adminUsers, [
-      Query.equal("email", normalized),
-      Query.limit(1),
-    ]);
-    const admin = res.documents[0] as unknown as
-      | { $id: string; email: string; name: string; role: "admin" | "manager"; passwordHash: string }
-      | undefined;
+    await dbConnect();
+    const admin = toDTO<AdminUser>(
+      await AdminUserModel.findOne({ email: normalized })
+        .select("email name role passwordHash")
+        .lean(),
+    );
     if (!admin) return null;
     const ok = await bcrypt.compare(password, admin.passwordHash);
     if (!ok) return null;

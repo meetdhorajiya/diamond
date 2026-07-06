@@ -10,7 +10,6 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { account } from "@/lib/appwrite/client";
 import { useAuthModal } from "@/features/auth/auth-modal-context";
 import { reviewSchema, type ReviewInput } from "@/lib/validations";
 
@@ -46,21 +45,11 @@ export function ReviewForm({ productId, onSubmitted }: ReviewFormProps) {
   const rating = watch("rating");
 
   const onSubmit = handleSubmit(async (values) => {
-    let jwt: string;
-    try {
-      ({ jwt } = await account.createJWT());
-    } catch {
-      openLogin();
-      toast.error("Please log in to write a review.");
-      return;
-    }
-
     try {
       const res = await fetch("/api/reviews", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${jwt}`,
         },
         body: JSON.stringify({
           productId,

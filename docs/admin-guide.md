@@ -49,7 +49,8 @@ The **Products** table lists everything in the catalogue (newest first).
   highlighted.
 - **Category** — pick from the list; this keeps shop filters working.
 - **Sizes** and **Colours** — the options a customer can choose.
-- **Images** — up to **5** photos (max **5 MB** each), uploaded to storage.
+- **Images** — up to **5** photos (max **5 MB** each), uploaded to image storage
+  (Appwrite). The shop shows the first photo as the main image.
 - **Flags** — *Trending*, *Best seller*, *Featured* control which homepage rails
   the product appears in.
 - **Status** — *Active* (visible/purchasable), *Draft* (hidden), or *Archived*.

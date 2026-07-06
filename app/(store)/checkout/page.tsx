@@ -6,7 +6,6 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Loader2, MapPin, CreditCard, ShieldCheck, ArrowLeft, CheckCircle2 } from "lucide-react";
-import { account } from "@/lib/appwrite/client";
 import { useSession } from "@/features/auth/session-context";
 import { useAuthModal } from "@/features/auth/auth-modal-context";
 import { useCart, lineKey } from "@/features/cart/cart-store";
@@ -165,13 +164,10 @@ export default function CheckoutPage() {
     if (!user || !address || items.length === 0) return;
     setPaying(true);
     try {
-      const { jwt } = await account.createJWT();
-
       const orderRes = await fetch("/api/checkout/order", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${jwt}`,
         },
         body: JSON.stringify({
           items: items.map((i) => ({
@@ -225,7 +221,6 @@ export default function CheckoutPage() {
                 method: "POST",
                 headers: {
                   "Content-Type": "application/json",
-                  Authorization: `Bearer ${jwt}`,
                 },
                 body: JSON.stringify({
                   razorpay_order_id: response.razorpay_order_id,
