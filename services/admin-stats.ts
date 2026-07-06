@@ -178,8 +178,6 @@ export async function getDashboardStats(): Promise<DashboardStats> {
   if (!appwriteServerEnabled) return fixtureStats();
 
   try {
-    const { databases } = createAdminClient();
-
     const [orders, products, customers] = await Promise.all([
       listAll<OrderDoc>(COLLECTIONS.orders),
       listAll<ProductDoc>(COLLECTIONS.products),
