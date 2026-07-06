@@ -71,5 +71,9 @@ const orderSchema = new Schema(
   },
   { timestamps: true },
 );
+// A user's own order history, newest first (getUserOrders).
+orderSchema.index({ userId: 1, createdAt: -1 });
+// Purchase-gate lookups: has this user paid for an order containing a product.
+orderSchema.index({ userId: 1, paymentStatus: 1, "items.productId": 1 });
 
 export const OrderModel = model("Order", orderSchema, "orders");

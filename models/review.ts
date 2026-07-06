@@ -26,5 +26,7 @@ const reviewSchema = new Schema(
   },
   { timestamps: true },
 );
+// Product review lists are always filtered by product and sorted newest-first.
+reviewSchema.index({ productId: 1, createdAt: -1 });
 
 export const ReviewModel = model("Review", reviewSchema, "reviews");

@@ -6,6 +6,7 @@ import { CategoryModel, ProductModel, toDTO } from "@/models";
 import { mongoEnabled } from "@/lib/env";
 import { productSchema } from "@/lib/validations";
 import { slugify } from "@/lib/utils";
+import { revalidateCatalog, revalidateProduct } from "@/lib/revalidate";
 import type { Category, Product } from "@/types";
 
 export const runtime = "nodejs";
@@ -82,7 +83,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       return NextResponse.json({ error: "Product not found" }, { status: 404 });
     }
 
-    return NextResponse.json({ product: toDTO<Product>(doc) });
+    const product = toDTO<Product>(doc);
+    revalidateProduct(product?.slug);
+    return NextResponse.json({ product });
   } catch (err) {
     console.error("[admin/products] update failed", err);
     return NextResponse.json({ error: "Could not update product" }, { status: 500 });
@@ -104,7 +107,10 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
 
   try {
     await dbConnect();
-    await ProductModel.findByIdAndDelete(id);
+    // Capture the slug so we can also drop the (now-404) product detail page.
+    const deleted = await ProductModel.findByIdAndDelete(id).select({ slug: 1 }).lean();
+    if (deleted) revalidateProduct(toDTO<Product>(deleted)?.slug);
+    else revalidateCatalog();
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("[admin/products] delete failed", err);

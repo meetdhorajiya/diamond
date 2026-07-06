@@ -1,12 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { dbConnect } from "@/lib/mongodb";
-import { OrderModel, ReviewModel, toDTOs } from "@/models";
+import { OrderModel, ReviewModel } from "@/models";
 import { mongoEnabled } from "@/lib/env";
 import { getSessionUser } from "@/lib/session";
 import { reviewSchema } from "@/lib/validations";
 import { recomputeProductRating } from "@/services/catalog";
-import type { Order } from "@/types";
 
 export const runtime = "nodejs";
 
@@ -57,7 +56,11 @@ export async function POST(req: Request) {
 
 /** True when the user has a paid order that includes the given product. */
 async function hasPurchased(userId: string, productId: string): Promise<boolean> {
-  const docs = await OrderModel.find({ userId, paymentStatus: "paid" }).limit(100).lean();
-  const orders = toDTOs<Order>(docs);
-  return orders.some((order) => order.items?.some((item) => item.productId === productId));
+  // Let MongoDB do the matching and return at most one _id, instead of pulling
+  // up to 100 full orders (with their nested items) into memory to scan them.
+  const match = await OrderModel.findOne(
+    { userId, paymentStatus: "paid", "items.productId": productId },
+    { _id: 1 },
+  ).lean();
+  return match !== null;
 }

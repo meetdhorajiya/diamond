@@ -5,6 +5,7 @@ import { dbConnect } from "@/lib/mongodb";
 import { BannerModel, toDTO } from "@/models";
 import { mongoEnabled } from "@/lib/env";
 import { requireAdminApi } from "@/lib/admin/session";
+import { revalidateBanners } from "@/lib/revalidate";
 import type { Banner } from "@/types";
 
 export const runtime = "nodejs";
@@ -58,6 +59,7 @@ export async function PATCH(
     if (!doc) {
       return NextResponse.json({ error: "Banner not found" }, { status: 404 });
     }
+    revalidateBanners();
     return NextResponse.json({ ok: true, banner: toDTO<Banner>(doc) });
   } catch (err) {
     console.error("[admin/banners] update failed:", err);
@@ -90,6 +92,7 @@ export async function DELETE(
   try {
     await dbConnect();
     await BannerModel.findByIdAndDelete(id);
+    revalidateBanners();
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("[admin/banners] delete failed:", err);

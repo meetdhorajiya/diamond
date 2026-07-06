@@ -14,6 +14,10 @@ import {
 } from "@/services/catalog";
 import { reviewFixtures } from "@/lib/data/fixtures";
 
+// ISR: serve a cached homepage and refresh it in the background every 5 minutes.
+// Admin product/banner edits bust this immediately via revalidatePath.
+export const revalidate = 300;
+
 const USPS = [
   { icon: Leaf, title: "Natural Fabrics", text: "Breathable cotton-linen" },
   { icon: Truck, title: "Fast Delivery", text: "Across India" },

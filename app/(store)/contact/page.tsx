@@ -18,6 +18,9 @@ export const metadata: Metadata = {
   },
 };
 
+// ISR: CMS content is edited infrequently; a CMS save busts this on demand.
+export const revalidate = 3600;
+
 export default async function ContactPage() {
   const page = await getCmsPage("contact");
 
