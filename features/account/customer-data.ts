@@ -6,7 +6,7 @@ import type { Address, Order } from "@/types";
 /**
  * Browser-side helpers for the logged-in customer's own data. Each is a thin
  * same-origin fetch wrapper; the session cookie is sent automatically, so the
- * `userId` argument is accepted for signature compatibility but ignored — the
+ * `userId` argument is accepted for signature compatibility but ignored - the
  * server derives the user from the session.
  */
 

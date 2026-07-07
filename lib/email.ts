@@ -116,7 +116,7 @@ function renderEmail({
 </html>`;
 }
 
-/** Branded OTP login email — styled to match the storefront. */
+/** Branded OTP login email - styled to match the storefront. */
 export async function sendOtpEmail(to: string, code: string): Promise<boolean> {
   const body = `
     <h1 style="margin:0 0 8px;font-size:22px;font-weight:700;color:${EMAIL.ink};">Your login code</h1>
@@ -134,7 +134,7 @@ export async function sendOtpEmail(to: string, code: string): Promise<boolean> {
       This code expires in <strong style="color:${EMAIL.ink};">10 minutes</strong>. Please don't share it with anyone.
     </p>
     <p style="margin:0 0 4px;font-size:13px;line-height:1.6;color:${EMAIL.faint};">
-      Didn't request this? You can safely ignore this email — no changes will be made to your account.
+      Didn't request this? You can safely ignore this email - no changes will be made to your account.
     </p>`;
 
   return sendEmail({

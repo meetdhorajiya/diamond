@@ -93,7 +93,7 @@ export function EmergencyFreezeControl({
     const ok = await patch(true);
     if (ok) {
       setConfirmOpen(false);
-      toast.success("Store frozen — customers now see the maintenance page.");
+      toast.success("Store frozen - customers now see the maintenance page.");
     }
   }
 
@@ -125,12 +125,12 @@ export function EmergencyFreezeControl({
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-lg font-semibold">Storefront is</span>
               <Badge variant={frozen ? "destructive" : "success"}>
-                {frozen ? "Frozen — offline" : "Live"}
+                {frozen ? "Frozen - offline" : "Live"}
               </Badge>
             </div>
             <p className="mt-1 text-base text-muted-foreground">
               {frozen
-                ? "Customers can't shop right now — they see the maintenance page."
+                ? "Customers can't shop right now - they see the maintenance page."
                 : "Customers can browse and order normally."}
             </p>
             {when && (

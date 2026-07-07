@@ -2,7 +2,7 @@
 @import "tw-animate-css";
 
 /*
-  Tebha design system — earthy, natural-fibre palette (cotton-linen aesthetic).
+  Tebha design system - earthy, natural-fibre palette (cotton-linen aesthetic).
   Tuned for an elder-first audience: high contrast (WCAG AA+), large type,
   generous spacing. All colours are HSL tokens so shadcn/ui components inherit them.
 */
@@ -29,7 +29,7 @@
   --accent: 84 15% 42%;
   --accent-foreground: 40 33% 97%;
 
-  --gold: 38 55% 48%; /* muted gold — sale badges */
+  --gold: 38 55% 48%; /* muted gold - sale badges */
   --gold-foreground: 24 16% 15%;
 
   --destructive: 0 60% 45%;

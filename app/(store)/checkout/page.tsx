@@ -144,7 +144,7 @@ export default function CheckoutPage() {
   const [loadingAddress, setLoadingAddress] = React.useState(true);
   const [paying, setPaying] = React.useState(false);
 
-  // Dummy payment form — the developer enters test details manually on the frontend.
+  // Dummy payment form - the developer enters test details manually on the frontend.
   const [method, setMethod] = React.useState<"card" | "upi">("card");
   const [cardNumber, setCardNumber] = React.useState("");
   const [cardName, setCardName] = React.useState("");
@@ -183,7 +183,7 @@ export default function CheckoutPage() {
         }
       })
       .catch(() => {
-        /* no saved address yet — fine */
+        /* no saved address yet - fine */
       })
       .finally(() => {
         if (active) setLoadingAddress(false);
@@ -366,7 +366,7 @@ export default function CheckoutPage() {
                       {address.landmark ? `, ${address.landmark}` : ""}
                     </p>
                     <p className="text-base text-muted-foreground">
-                      {address.city}, {address.state} — {address.pincode}
+                      {address.city}, {address.state} - {address.pincode}
                     </p>
                   </div>
                 )}
@@ -378,7 +378,7 @@ export default function CheckoutPage() {
                       Dummy payment for dev-testing
                     </p>
                     <p className="mt-0.5 text-sm text-muted-foreground">
-                      This is a simulated gateway. Enter any test card or UPI details below —
+                      This is a simulated gateway. Enter any test card or UPI details below -
                       no real card is charged and no money moves.
                     </p>
                   </div>

@@ -9,7 +9,7 @@ import mongoose, { type Schema } from "mongoose";
  * (`$id`, `$createdAt`, `$updatedAt`) so the database is decoupled from every
  * component. Use `.lean()` in services and pass results through `toDTO`.
  *
- * IMPORTANT — why models are exposed through the loose `Mdl` surface below and
+ * IMPORTANT - why models are exposed through the loose `Mdl` surface below and
  * `toDTO` accepts `unknown`: Mongoose's real `Model<T>` / `Query` / `FilterQuery<T>`
  * types are deeply-recursive conditional+mapped types. Instantiating them at every
  * `.find()/.lean()` call site across all 9 models makes `next build`'s type-checker
@@ -50,7 +50,7 @@ export function toDTOs<T>(docs: unknown[]): T[] {
   return docs.map((d) => toDTO<T>(d)).filter((d): d is T => d !== null);
 }
 
-// ---- Loose model surface (see header — keeps `next build` under 8 GB) --------
+// ---- Loose model surface (see header - keeps `next build` under 8 GB) --------
 /**
  * A thenable stand-in for a Mongoose `Query`. Every chainable method returns the
  * same loose query; awaiting yields `R`. Intentionally free of Mongoose's real
@@ -67,7 +67,7 @@ interface LooseQuery<R> extends PromiseLike<R> {
   exec(): Promise<R>;
 }
 
-/** A created/hydrated document — only the members call sites actually touch. */
+/** A created/hydrated document - only the members call sites actually touch. */
 interface LooseDoc {
   toObject(): unknown;
   save(): Promise<unknown>;
@@ -77,7 +77,7 @@ interface LooseDoc {
 /**
  * Hand-written model surface. Reads resolve to `unknown`/`unknown[]` (re-typed by
  * `toDTO`/`toDTOs`); writes resolve loosely. Exposes only the methods the app
- * uses. Extend this — do NOT reach for Mongoose's `Model<T>`.
+ * uses. Extend this - do NOT reach for Mongoose's `Model<T>`.
  */
 export interface Mdl {
   find(filter?: unknown, projection?: unknown, options?: unknown): LooseQuery<unknown[]>;

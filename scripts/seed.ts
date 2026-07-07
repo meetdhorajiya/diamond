@@ -1,11 +1,11 @@
 /**
- * Tebha — demo data seeder.
+ * Tebha - demo data seeder.
  *
  * Idempotent. Seeds categories, ~12 products, banners, all CMS pages and a demo
  * admin (admin@tebha.in / admin123) into MongoDB. Reuses the same fixtures the
  * UI falls back to, so seeded data matches the offline experience exactly.
  *
- * Run with:  npm run seed   (i.e. `tsx scripts/seed.ts`)  — after `npm run setup`.
+ * Run with:  npm run seed   (i.e. `tsx scripts/seed.ts`)  - after `npm run setup`.
  *
  * `dotenv/config` is imported FIRST so process.env is populated before any module
  * (e.g. @/lib/env, @/lib/mongodb) reads it at load time.
@@ -50,7 +50,7 @@ function stripSystem<T extends AppwriteDoc>(doc: T): Omit<T, keyof AppwriteDoc> 
 }
 
 async function seed(): Promise<void> {
-  console.log(`\nTebha — seeding demo data`);
+  console.log(`\nTebha - seeding demo data`);
   await dbConnect();
 
   console.log(`\nCategories (${categoryFixtures.length})`);

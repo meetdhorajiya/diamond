@@ -1,6 +1,6 @@
 import type { SVGProps } from "react";
 
-/** Instagram glyph — lucide v1 no longer ships brand icons. */
+/** Instagram glyph - lucide v1 no longer ships brand icons. */
 export function InstagramIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <svg

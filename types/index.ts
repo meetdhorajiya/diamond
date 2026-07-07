@@ -137,7 +137,7 @@ export interface SessionUser {
   name?: string;
 }
 
-/** Global site settings — the emergency "freeze" / maintenance switch. */
+/** Global site settings - the emergency "freeze" / maintenance switch. */
 export interface SiteSettings {
   /** When true, the storefront is taken offline and shows the maintenance screen. */
   maintenanceMode: boolean;

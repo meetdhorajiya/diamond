@@ -23,7 +23,7 @@ export async function GET() {
   try {
     await dbConnect();
     const docs = await OrderModel.find().sort({ createdAt: -1 }).limit(200).lean();
-    // items/address are stored natively as objects — toDTO preserves them.
+    // items/address are stored natively as objects - toDTO preserves them.
     return NextResponse.json({ orders: toDTOs<Order>(docs) });
   } catch (err) {
     console.error("[admin/orders] list failed", err);

@@ -9,7 +9,7 @@ export const metadata: Metadata = {
     "The terms and conditions that govern your use of the Tebha website and your purchases.",
   alternates: { canonical: "/terms" },
   openGraph: {
-    title: `Terms & Conditions — ${BRAND.name}`,
+    title: `Terms & Conditions - ${BRAND.name}`,
     description:
       "The terms and conditions that govern your use of the Tebha website and your purchases.",
     url: `${BRAND.url}/terms`,

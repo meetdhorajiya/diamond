@@ -239,7 +239,7 @@ export default function OrderDetailPage() {
                     {addr.landmark ? `, ${addr.landmark}` : ""}
                   </p>
                   <p className="text-muted-foreground">
-                    {addr.city}, {addr.state} — {addr.pincode}
+                    {addr.city}, {addr.state} - {addr.pincode}
                   </p>
                 </address>
               ) : (

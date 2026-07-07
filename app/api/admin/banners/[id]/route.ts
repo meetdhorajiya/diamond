@@ -22,7 +22,7 @@ const patchSchema = z
   })
   .refine((v) => Object.keys(v).length > 0, { message: "Nothing to update" });
 
-/** Update a banner — used for active toggle, order, and edits (admin only). */
+/** Update a banner - used for active toggle, order, and edits (admin only). */
 export async function PATCH(
   req: Request,
   { params }: { params: Promise<{ id: string }> },

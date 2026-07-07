@@ -24,7 +24,7 @@ function safeRevalidate(path: string): void {
 /**
  * Bust the entire storefront tree. Used when the emergency freeze (maintenance
  * mode) is toggled so every cached store page re-renders through the layout
- * gate and immediately shows — or clears — the maintenance screen.
+ * gate and immediately shows - or clears - the maintenance screen.
  */
 export function revalidateStore(): void {
   try {

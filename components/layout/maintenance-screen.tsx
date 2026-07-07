@@ -3,7 +3,7 @@ import { BRAND } from "@/lib/constants";
 
 /**
  * Full-screen "we'll be back soon" page shown to customers while the admin has
- * the storefront frozen (maintenance mode). Intentionally free of navigation —
+ * the storefront frozen (maintenance mode). Intentionally free of navigation -
  * there is nowhere for the customer to go until the store is back online.
  */
 export function MaintenanceScreen({ message }: { message: string }) {

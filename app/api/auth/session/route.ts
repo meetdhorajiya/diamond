@@ -17,13 +17,13 @@ const schema = z.object({
 
 /**
  * Verify the emailed OTP, then find/create the MongoDB user and open a Next.js
- * session (HttpOnly cookie). No Appwrite, no custom token — the cookie set here
+ * session (HttpOnly cookie). No Appwrite, no custom token - the cookie set here
  * authenticates all subsequent same-origin requests.
  */
 export async function POST(req: Request) {
   if (!mongoEnabled) {
     return NextResponse.json(
-      { error: "Login is unavailable — the database is not configured." },
+      { error: "Login is unavailable - the database is not configured." },
       { status: 503 },
     );
   }
@@ -64,7 +64,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Incorrect code. Please try again." }, { status: 401 });
   }
 
-  // Success — consume the OTP.
+  // Success - consume the OTP.
   jar.delete(OTP_COOKIE);
 
   try {

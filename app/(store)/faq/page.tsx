@@ -13,7 +13,7 @@ export const metadata: Metadata = {
     "Answers to common questions about Tebha: shipping, returns, sizing, payments and order tracking.",
   alternates: { canonical: "/faq" },
   openGraph: {
-    title: `FAQ — ${BRAND.name}`,
+    title: `FAQ - ${BRAND.name}`,
     description:
       "Answers to common questions about Tebha: shipping, returns, sizing, payments and order tracking.",
     url: `${BRAND.url}/faq`,
@@ -27,7 +27,7 @@ const FAQS: Faq[] = [
   {
     question: "How long will my order take to arrive?",
     answer:
-      "Most orders are packed within 1–2 business days and delivered across India in about 4–7 business days. Once your order ships, we will email you a tracking link so you can follow it every step of the way.",
+      "Most orders are packed within 1-2 business days and delivered across India in about 4-7 business days. Once your order ships, we will email you a tracking link so you can follow it every step of the way.",
   },
   {
     question: "How much does shipping cost?",

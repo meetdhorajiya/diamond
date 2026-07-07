@@ -25,7 +25,7 @@ export async function createPendingOrder(
 
   // Fetch every cart product in one round-trip (avoids an N+1 query per line).
   // Guard against non-ObjectId ids (e.g. a stale cart built from demo fixtures)
-  // so Mongoose doesn't throw a raw CastError — those simply won't match.
+  // so Mongoose doesn't throw a raw CastError - those simply won't match.
   const productIds = [...new Set(input.items.map((line) => line.productId))].filter((id) =>
     isValidObjectId(id),
   );

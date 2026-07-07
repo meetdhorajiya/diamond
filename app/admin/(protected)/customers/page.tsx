@@ -59,7 +59,7 @@ export default async function AdminCustomersPage() {
                             <AvatarFallback>{initials(c.name, c.email)}</AvatarFallback>
                           </Avatar>
                           <div className="min-w-0">
-                            <p className="truncate font-medium">{c.name || "—"}</p>
+                            <p className="truncate font-medium">{c.name || "-"}</p>
                             <p className="truncate text-sm text-muted-foreground">{c.email}</p>
                           </div>
                         </div>

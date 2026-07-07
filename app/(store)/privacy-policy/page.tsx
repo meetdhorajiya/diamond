@@ -9,7 +9,7 @@ export const metadata: Metadata = {
     "How Tebha collects, uses and protects your personal information when you shop with us.",
   alternates: { canonical: "/privacy-policy" },
   openGraph: {
-    title: `Privacy Policy — ${BRAND.name}`,
+    title: `Privacy Policy - ${BRAND.name}`,
     description:
       "How Tebha collects, uses and protects your personal information when you shop with us.",
     url: `${BRAND.url}/privacy-policy`,

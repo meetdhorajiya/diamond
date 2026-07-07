@@ -17,7 +17,7 @@ interface ImageUploaderProps {
 
 const ACCEPT = "image/jpeg,image/png,image/webp";
 
-/** Multi-image uploader — posts each file to /api/admin/upload, stores URLs. */
+/** Multi-image uploader - posts each file to /api/admin/upload, stores URLs. */
 export function ImageUploader({ value, onChange }: ImageUploaderProps) {
   const inputRef = React.useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = React.useState(false);

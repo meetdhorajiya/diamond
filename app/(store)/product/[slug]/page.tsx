@@ -28,7 +28,7 @@ export const revalidate = 300;
 /**
  * Prerender the active catalogue at build time; any other slug (e.g. a product
  * added later) is rendered on first request and then cached (dynamicParams
- * defaults to true). Returning an array — even empty — is what enables runtime
+ * defaults to true). Returning an array - even empty - is what enables runtime
  * ISR caching for this dynamic route.
  */
 export async function generateStaticParams() {

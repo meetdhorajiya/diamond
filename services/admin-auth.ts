@@ -8,7 +8,7 @@ import type { AdminSession } from "@/lib/admin/session";
 import type { AdminUser } from "@/types";
 
 /**
- * Dev fallback admin — used only when Mongo is not configured so the CRM is
+ * Dev fallback admin - used only when Mongo is not configured so the CRM is
  * still reachable locally. In production, admins live in the `admin_users`
  * collection (seeded by scripts/seed.ts).
  */

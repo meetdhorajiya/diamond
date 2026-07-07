@@ -1,6 +1,6 @@
 # Tebha
 
-**Tebha** — natural cotton-linen womenswear, thoughtfully made in India **since 2023**.
+**Tebha** - natural cotton-linen womenswear, thoughtfully made in India **since 2023**.
 A production-grade, mobile-first B2C fashion storefront with a hidden admin CRM.
 
 Developed by **Runiverse-Technologies**.
@@ -32,13 +32,13 @@ Developed by **Runiverse-Technologies**.
 ## Overview
 
 Tebha is a Next.js 16 (App Router) storefront built for a **broad audience of
-women aged 14–50, including many elders**. The UX is deliberately elder-first:
+women aged 14-50, including many elders**. The UX is deliberately elder-first:
 large type, large tap targets (min 48px), high contrast, minimal steps, clear
 labels, and full accessibility (aria labels, keyboard support, visible focus).
 
 Customers browse the catalog, search, add to cart, log in with **email + OTP**,
-and check out (prepaid only — no COD). Payment is a **temporary dummy UPI/card
-flow** — there is no payment gateway yet; the customer pays out-of-band to static
+and check out (prepaid only - no COD). Payment is a **temporary dummy UPI/card
+flow** - there is no payment gateway yet; the customer pays out-of-band to static
 UPI/card details and the order is confirmed immediately (see
 [`docs/payment-flow.md`](docs/payment-flow.md)). A hidden `/admin` CRM lets staff
 manage products, orders, customers, reviews, banners and CMS pages.
@@ -51,11 +51,11 @@ manage products, orders, customers, reviews, banners and CMS pages.
 | Language | TypeScript (strict) |
 | Styling | Tailwind CSS v4 + shadcn/ui (Radix primitives) |
 | State | Zustand (cart), React Context (session / auth modal) |
-| Database | MongoDB (Mongoose ODM) — Atlas M0 free tier |
+| Database | MongoDB (Mongoose ODM) - Atlas M0 free tier |
 | Auth | Next.js JWT cookie sessions (access + refresh, via `jose`) |
-| Storage | Appwrite Cloud — image storage only |
-| Email | Resend — login OTP |
-| Payments | Dummy UPI/card flow (no gateway — display-only details, immediate confirm) |
+| Storage | Appwrite Cloud - image storage only |
+| Email | Resend - login OTP |
+| Payments | Dummy UPI/card flow (no gateway - display-only details, immediate confirm) |
 | Validation | Zod |
 | Charts | Recharts (admin dashboard) |
 | Icons | lucide-react |
@@ -74,7 +74,7 @@ talks to a database directly.
 - Shop with faceted filters (category, colour, size, price, rating, stock) and sort
 - Instant search
 - Product detail with gallery, variant selector, price, ratings, related products
-- Cart (persisted, hydration-safe) and prepaid checkout (dummy UPI/card flow — no gateway)
+- Cart (persisted, hydration-safe) and prepaid checkout (dummy UPI/card flow - no gateway)
 - Customer accounts via email OTP; order history with a status tracker
 - Verified-buyer reviews
 - CMS-driven info pages (about, contact, privacy, terms, refund, shipping)
@@ -91,37 +91,37 @@ talks to a database directly.
 ## Prerequisites
 
 - **Node.js 20+** and npm
-- A **MongoDB Atlas** account (free **M0** tier is enough) — or any MongoDB URI
-- An **Appwrite Cloud** account (or a self-hosted instance) — **image storage only**
-- A **Resend** account (for sending OTP emails) — optional in dev
+- A **MongoDB Atlas** account (free **M0** tier is enough) - or any MongoDB URI
+- An **Appwrite Cloud** account (or a self-hosted instance) - **image storage only**
+- A **Resend** account (for sending OTP emails) - optional in dev
 
 ## Environment variables
 
 Copy `.env.example` to `.env` and fill in real values. A **single `.env`** is read
 by **both** Next.js (dev/build/runtime) and the `tsx` setup/seed scripts (via
-`dotenv/config`) — you only need this one file.
+`dotenv/config`) - you only need this one file.
 
 Variables prefixed with `NEXT_PUBLIC_` are exposed to the browser bundle.
-**Everything else is server-only — never expose it to the client.**
+**Everything else is server-only - never expose it to the client.**
 
 | Variable | Scope | Required | What it is / where to get it |
 | --- | --- | --- | --- |
 | `MONGODB_URI` | server | yes | MongoDB Atlas SRV connection string (the app database). Unset ⇒ catalog/CMS use fixtures; auth/checkout/admin return 503. |
 | `SESSION_SECRET` | server | yes | Long random string that signs the customer session JWTs (access + refresh cookies). |
 | `NEXT_PUBLIC_APPWRITE_ENDPOINT` | client | yes | Appwrite API endpoint (storage only). Cloud default: `https://cloud.appwrite.io/v1`. Self-hosted: your instance URL. |
-| `NEXT_PUBLIC_APPWRITE_PROJECT_ID` | client | yes | Project id — Appwrite Console → your project → **Settings**. Builds public image URLs. |
+| `NEXT_PUBLIC_APPWRITE_PROJECT_ID` | client | yes | Project id - Appwrite Console → your project → **Settings**. Builds public image URLs. |
 | `APPWRITE_API_KEY` | server | yes | Appwrite API key with **Storage** scopes only. Used by the image-upload route and `npm run setup` (auto-creates the buckets). Never ship to the client. |
-| `RESEND_API_KEY` | server | no* | Resend API key — sends the login OTP. Omit to use dev-mock OTP. |
+| `RESEND_API_KEY` | server | no* | Resend API key - sends the login OTP. Omit to use dev-mock OTP. |
 | `EMAIL_FROM` | server | no* | Sender identity `Name <email>` (default `Tebha <onboarding@resend.dev>`). |
 | `AUTH_OTP_SECRET` | server | yes | Long random string used to sign/verify the OTP cookie. |
 | `ADMIN_SESSION_SECRET` | server | yes | Long random string used to sign the admin session cookie. |
-| `NEXT_PUBLIC_SITE_URL` | client | yes | Canonical site URL — absolute links, SEO metadata, emails. |
-| `NEXT_PUBLIC_PAYMENT_UPI_ID` | client | no* | **Dummy payment** — UPI VPA shown on the checkout page. Display only; the server never reads it. |
-| `NEXT_PUBLIC_PAYMENT_UPI_NAME` | client | no* | **Dummy payment** — payee name shown next to the UPI id. Display only. |
-| `NEXT_PUBLIC_PAYMENT_CARD_NUMBER` | client | no* | **Dummy payment** — card number shown on the checkout page. Display only. |
-| `NEXT_PUBLIC_PAYMENT_CARD_EXPIRY` | client | no* | **Dummy payment** — card expiry (MM/YY) shown on the checkout page. Display only. |
-| `NEXT_PUBLIC_PAYMENT_CARD_CVV` | client | no* | **Dummy payment** — card CVV shown on the checkout page. Display only. |
-| `NEXT_PUBLIC_PAYMENT_CARD_NAME` | client | no* | **Dummy payment** — cardholder name shown on the checkout page. Display only. |
+| `NEXT_PUBLIC_SITE_URL` | client | yes | Canonical site URL - absolute links, SEO metadata, emails. |
+| `NEXT_PUBLIC_PAYMENT_UPI_ID` | client | no* | **Dummy payment** - UPI VPA shown on the checkout page. Display only; the server never reads it. |
+| `NEXT_PUBLIC_PAYMENT_UPI_NAME` | client | no* | **Dummy payment** - payee name shown next to the UPI id. Display only. |
+| `NEXT_PUBLIC_PAYMENT_CARD_NUMBER` | client | no* | **Dummy payment** - card number shown on the checkout page. Display only. |
+| `NEXT_PUBLIC_PAYMENT_CARD_EXPIRY` | client | no* | **Dummy payment** - card expiry (MM/YY) shown on the checkout page. Display only. |
+| `NEXT_PUBLIC_PAYMENT_CARD_CVV` | client | no* | **Dummy payment** - card CVV shown on the checkout page. Display only. |
+| `NEXT_PUBLIC_PAYMENT_CARD_NAME` | client | no* | **Dummy payment** - cardholder name shown on the checkout page. Display only. |
 | `RATE_LIMIT_WINDOW_MS` | server | no | Fixed window (ms) for the in-memory per-IP rate limiter in `middleware.ts` (default `60000`). |
 | `RATE_LIMIT_MAX` | server | no | Max requests per window for non-`/api` routes, per IP (default `600`). |
 | `RATE_LIMIT_API_MAX` | server | no | Max requests per window for `/api/*` routes other than auth/checkout, per IP (default `100`). |
@@ -157,12 +157,12 @@ See [`docs/env-reference.md`](docs/env-reference.md) for the full reference.
    ```
 
 The schema is **code** (the per-entity `models/` directory, re-exported via the
-`models/index.ts` barrel as `@/models`) — you do **not** create collections by
+`models/index.ts` barrel as `@/models`) - you do **not** create collections by
 hand. Indexes are ensured by `npm run setup` (see step 5).
 
 ### 2. Appwrite (image storage only)
 
-Appwrite is used **only for product/banner image storage** — not for the database
+Appwrite is used **only for product/banner image storage** - not for the database
 or auth.
 
 1. Create a project at <https://cloud.appwrite.io> (or on your self-hosted
@@ -176,7 +176,7 @@ or auth.
    | Storage | `buckets.read`, `buckets.write`, `files.read`, `files.write` |
 
 The two buckets (`product-images`, `banner-images`) are **auto-created** by
-`npm run setup` — you don't create them by hand.
+`npm run setup` - you don't create them by hand.
 
 ### 3. Resend (email OTP)
 
@@ -189,13 +189,13 @@ The two buckets (`product-images`, `banner-images`) are **auto-created** by
    **Domains** and use a sender on it, e.g. `Tebha <no-reply@tebha.in>`.
 
 If you skip Resend, login still works locally using the dev-mock OTP `000000`
-(as long as MongoDB is configured — the verify step upserts the user).
+(as long as MongoDB is configured - the verify step upserts the user).
 
 ### 4. Install & configure
 
 ```bash
 npm install
-cp .env.example .env   # fill in values — one file, used by Next.js AND the scripts
+cp .env.example .env   # fill in values - one file, used by Next.js AND the scripts
 ```
 
 ### 5. Provision & seed
@@ -207,7 +207,7 @@ npm run setup   # ensures MongoDB indexes + creates the two Appwrite Storage buc
 npm run seed    # loads demo categories, products, banners, CMS, admin user into MongoDB
 ```
 
-`npm run setup` is safe to re-run — existing resources are treated as
+`npm run setup` is safe to re-run - existing resources are treated as
 "already exists" and skipped. See [`docs/data-model.md`](docs/data-model.md).
 
 ## Local development
@@ -230,7 +230,7 @@ npm start
 
 1. Push the repo to GitHub/GitLab and **Import** it into Vercel.
 2. Framework preset: **Next.js** (auto-detected). Build command `next build`,
-   output handled automatically — no overrides needed.
+   output handled automatically - no overrides needed.
 3. Add **all** environment variables from the table above in
    **Project → Settings → Environment Variables**. Remember the
    `NEXT_PUBLIC_*` ones must be present at build time.
@@ -240,12 +240,12 @@ npm start
    Vercel does not run these scripts.
 6. Deploy. Verify `/` loads and `/admin` login works.
 
-> Do **not** run `setup`/`seed` from the Vercel build — they are one-off
+> Do **not** run `setup`/`seed` from the Vercel build - they are one-off
 > provisioning scripts, not part of the build.
 
 ## Admin CRM
 
-- URL: **`/admin`** (intentionally **hidden** — not linked from the storefront,
+- URL: **`/admin`** (intentionally **hidden** - not linked from the storefront,
   and excluded from search-engine indexing).
 - Login is **email + password** (not OTP).
 - **Dev credentials:** `admin@tebha.in` / `admin123`.
@@ -260,13 +260,13 @@ Every external integration is optional at boot. Feature code checks
 
 | Missing keys | Behaviour |
 | --- | --- |
-| **Resend** | OTP runs in **mock mode** — the fixed code **`000000`** is accepted and no email is sent. |
-| **MongoDB** | Catalog/CMS reads fall back to bundled **fixtures**; login, checkout and admin data are disabled with a clear message (HTTP 503) — checkout is gated **only** by `mongoEnabled`. The dev admin (`admin@tebha.in` / `admin123`) still works. |
+| **Resend** | OTP runs in **mock mode** - the fixed code **`000000`** is accepted and no email is sent. |
+| **MongoDB** | Catalog/CMS reads fall back to bundled **fixtures**; login, checkout and admin data are disabled with a clear message (HTTP 503) - checkout is gated **only** by `mongoEnabled`. The dev admin (`admin@tebha.in` / `admin123`) still works. |
 | **Appwrite** | Image **upload** returns a clear error; existing image URLs still render. |
 
 This lets a developer clone the repo and see a working storefront before wiring
 up any third-party account. The flags are `mongoEnabled`, `appwriteStorageEnabled`,
-and `emailEnabled` (plus `useMockOtp`) — see `lib/env.ts`. There is **no**
+and `emailEnabled` (plus `useMockOtp`) - see `lib/env.ts`. There is **no**
 `razorpayEnabled` flag; checkout is gated on `mongoEnabled` alone.
 
 ## Further documentation
@@ -275,7 +275,7 @@ and `emailEnabled` (plus `useMockOtp`) — see `lib/env.ts`. There is **no**
 | --- | --- |
 | [`docs/architecture.md`](docs/architecture.md) | System overview, data-flow diagram, cached Mongo connection, edge session refresh, folder structure |
 | [`docs/auth-flow.md`](docs/auth-flow.md) | Email-OTP → JWT-cookie session (access + refresh); middleware refresh; admin auth |
-| [`docs/payment-flow.md`](docs/payment-flow.md) | Dummy UPI/card checkout — create pending order → immediate confirm → decrement stock (no gateway) |
+| [`docs/payment-flow.md`](docs/payment-flow.md) | Dummy UPI/card checkout - create pending order → immediate confirm → decrement stock (no gateway) |
 | [`docs/env-reference.md`](docs/env-reference.md) | Full environment-variable + feature-flag table |
 | [`docs/admin-guide.md`](docs/admin-guide.md) | Non-technical guide to the CRM |
 | [`docs/data-model.md`](docs/data-model.md) | MongoDB/Mongoose collections, fields, indexes, DTO shape |

@@ -22,7 +22,7 @@ export function ReviewsList({ reviews }: { reviews: Review[] }) {
           </div>
           {review.title && <p className="mt-2 text-lg font-semibold">{review.title}</p>}
           <p className="mt-1 text-base leading-relaxed text-foreground">{review.body}</p>
-          <p className="mt-2 text-sm font-medium text-muted-foreground">— {review.userName}</p>
+          <p className="mt-2 text-sm font-medium text-muted-foreground">- {review.userName}</p>
         </li>
       ))}
     </ul>

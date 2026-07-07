@@ -26,7 +26,7 @@ export const publicEnv = {
 
 /**
  * TEMPORARY dummy payment details shown on the checkout screen (no live gateway).
- * These are public by design — they are the merchant's receive-side UPI / card
+ * These are public by design - they are the merchant's receive-side UPI / card
  * details the customer pays to, not any secret.
  */
 export const paymentEnv = {

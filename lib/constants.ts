@@ -12,7 +12,7 @@ export const BRAND = {
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://tebha.in",
 } as const;
 
-/** Appwrite collection ids — keep in sync with scripts/setup-appwrite.ts. */
+/** Appwrite collection ids - keep in sync with scripts/setup-appwrite.ts. */
 export const COLLECTIONS = {
   users: "users",
   addresses: "addresses",
@@ -87,4 +87,4 @@ export const SITE_SETTINGS_KEY = "site";
  * Editable per-incident from the admin panel; this is the fallback.
  */
 export const DEFAULT_MAINTENANCE_MESSAGE =
-  "Oops! Tebha is facing a technical issue. Please try again after some time — we'll be back soon.";
+  "Oops! Tebha is facing a technical issue. Please try again after some time - we'll be back soon.";

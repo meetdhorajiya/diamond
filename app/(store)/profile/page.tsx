@@ -106,7 +106,7 @@ export default function ProfilePage() {
           <CardContent className="space-y-3">
             <div>
               <p className="text-sm text-muted-foreground">Name</p>
-              <p className="text-lg font-medium">{user.name || "—"}</p>
+              <p className="text-lg font-medium">{user.name || "-"}</p>
             </div>
             <Separator />
             <div>
@@ -146,7 +146,7 @@ export default function ProfilePage() {
                   {address.landmark ? `, ${address.landmark}` : ""}
                 </p>
                 <p className="text-muted-foreground">
-                  {address.city}, {address.state} — {address.pincode}
+                  {address.city}, {address.state} - {address.pincode}
                 </p>
               </address>
             ) : (

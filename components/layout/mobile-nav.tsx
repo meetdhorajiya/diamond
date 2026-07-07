@@ -10,7 +10,7 @@ import { useSession } from "@/features/auth/session-context";
 import { useAuthModal } from "@/features/auth/auth-modal-context";
 
 /**
- * Bottom navigation bar for mobile — large tap targets, always-visible core
+ * Bottom navigation bar for mobile - large tap targets, always-visible core
  * destinations for an elder-friendly experience.
  */
 export function MobileNav() {

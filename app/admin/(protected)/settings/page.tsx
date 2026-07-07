@@ -18,7 +18,7 @@ export default async function AdminSettingsPage() {
         </h1>
         <p className="mt-1 text-base text-muted-foreground">
           Emergency freeze. Take the storefront offline instantly during a technical
-          issue — customers see a &ldquo;we&apos;ll be back soon&rdquo; page while you
+          issue - customers see a &ldquo;we&apos;ll be back soon&rdquo; page while you
           fix things.
         </p>
       </div>

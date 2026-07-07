@@ -44,7 +44,7 @@ export default async function AdminCmsEditorPage({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="font-serif text-3xl font-semibold">Edit: {label}</h1>
           {!mongoEnabled && (
-            <Badge variant="muted">Demo mode — saving is disabled</Badge>
+            <Badge variant="muted">Demo mode - saving is disabled</Badge>
           )}
         </div>
       </div>

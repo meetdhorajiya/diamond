@@ -63,7 +63,7 @@ export default async function AdminProtectedLayout({
           >
             <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
             <span>
-              The storefront is frozen — customers can&apos;t shop.{" "}
+              The storefront is frozen - customers can&apos;t shop.{" "}
               <span className="underline underline-offset-2">Bring it back online</span>
             </span>
           </Link>

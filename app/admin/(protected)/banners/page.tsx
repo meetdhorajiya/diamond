@@ -39,7 +39,7 @@ export default async function AdminBannersPage() {
             them here.
           </p>
         </div>
-        {!live && <Badge variant="muted">Demo data — database not configured</Badge>}
+        {!live && <Badge variant="muted">Demo data - database not configured</Badge>}
       </div>
 
       <BannersManager initialBanners={banners} live={live} />

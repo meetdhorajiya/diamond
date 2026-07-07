@@ -1,7 +1,7 @@
 # Data model (MongoDB / Mongoose)
 
 The application database is **MongoDB**, accessed with **Mongoose**. Schemas are
-**code** — the single source of truth is the `models/` directory (one file per
+**code** - the single source of truth is the `models/` directory (one file per
 entity, re-exported from `models/index.ts`, imported as `@/models`). Collection
 ids match `lib/constants.ts` (`COLLECTIONS`).
 
@@ -27,7 +27,7 @@ each document:
 | `_id` | `$id` | Stringified `ObjectId` |
 | `createdAt` | `$createdAt` | ISO 8601 string (from `timestamps: true`) |
 | `updatedAt` | `$updatedAt` | ISO 8601 string |
-| `__v` | — | Dropped |
+| `__v` | - | Dropped |
 | *(all other fields)* | *(unchanged)* | Spread through as-is |
 
 ```ts
@@ -37,7 +37,7 @@ const products = toDTOs<Product>(docs); // -> [{ $id, $createdAt, $updatedAt, ..
 ```
 
 The DTO types are declared in [`types/index.ts`](../types/index.ts) (they extend
-`AppwriteDoc`, which is just the `$id`/`$createdAt`/`$updatedAt` triple — the name
+`AppwriteDoc`, which is just the `$id`/`$createdAt`/`$updatedAt` triple - the name
 is historical).
 
 ## Storage buckets
@@ -106,7 +106,7 @@ Indexes: unique on `slug`.
 | `description` | string | def `""` |
 | `price` | number | R, min 0 (₹) |
 | `discountPrice` | number \| null | def `null`, min 0 (₹) |
-| `images` | string[] | arr, def `[]` — Appwrite Storage URLs (max 5) |
+| `images` | string[] | arr, def `[]` - Appwrite Storage URLs (max 5) |
 | `categoryId` | string | indexed |
 | `categorySlug` | string | indexed |
 | `sku` | string | R, unique |
@@ -152,14 +152,14 @@ Indexes: `userId`, unique `orderNo`, `status`, `paymentStatus`.
 | `size` | string | |
 | `color` | string | |
 | `qty` | number | R, min 1 |
-| `price` | number | R, min 0 — price paid per unit |
+| `price` | number | R, min 0 - price paid per unit |
 
 **Embedded `address`** (sub-schema, no own `_id`): `fullName`, `house`,
-`area`, `landmark`, `pincode`, `city`, `state` — a snapshot captured at order time.
+`area`, `landmark`, `pincode`, `city`, `state` - a snapshot captured at order time.
 
 > **No JSON strings.** Unlike the previous Appwrite schema, `items` and `address`
 > are stored **natively** as a document array and a sub-document. Services return
-> them already typed — clients do **not** `JSON.parse` anything.
+> them already typed - clients do **not** `JSON.parse` anything.
 
 ### `reviews`
 
@@ -189,7 +189,7 @@ Indexes: unique `key`.
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| `image` | string | R — Appwrite Storage URL |
+| `image` | string | R - Appwrite Storage URL |
 | `title` | string | R |
 | `subtitle` | string | |
 | `ctaLabel` | string | |
@@ -204,7 +204,7 @@ Indexes: `active`.
 | Field | Type | Notes |
 | --- | --- | --- |
 | `email` | string | R, unique, lowercased, trimmed |
-| `passwordHash` | string | R — bcrypt hash |
+| `passwordHash` | string | R - bcrypt hash |
 | `name` | string | R |
 | `role` | enum | `admin` \| `manager`, def `admin` |
 
@@ -217,7 +217,7 @@ compares with `bcrypt.compare` (see `services/admin-auth.ts`). Seeded demo admin
 ## Keeping the model in sync
 
 - Collection ids are the single source of truth in `lib/constants.ts`
-  (`COLLECTIONS`) — never hard-code ids elsewhere.
+  (`COLLECTIONS`) - never hard-code ids elsewhere.
 - Fields mirror the shapes in `types/index.ts`. If you add a field, update the
   Mongoose schema in `models/<entity>.ts`, the type in `types/index.ts`, and any Zod
   schema in `lib/validations.ts` together.

@@ -6,7 +6,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * Root admin layout. Intentionally minimal — no store header/footer. The login
+ * Root admin layout. Intentionally minimal - no store header/footer. The login
  * page renders directly under this; every other admin page is wrapped again by
  * the guarded (protected) layout.
  */

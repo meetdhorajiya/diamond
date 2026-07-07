@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * Product image gallery: a large main image with a thumbnail strip.
- * Keyboard accessible — thumbnails are real buttons and arrow keys move
+ * Keyboard accessible - thumbnails are real buttons and arrow keys move
  * between them. Elder-friendly large tap targets on the thumbnails.
  */
 export function Gallery({ images, name }: { images: string[]; name: string }) {
@@ -36,7 +36,7 @@ export function Gallery({ images, name }: { images: string[]; name: string }) {
         <Image
           key={gallery[active]}
           src={gallery[active]}
-          alt={`${name} — image ${active + 1} of ${gallery.length}`}
+          alt={`${name} - image ${active + 1} of ${gallery.length}`}
           fill
           priority
           sizes="(max-width: 1024px) 100vw, 50vw"

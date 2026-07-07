@@ -71,7 +71,7 @@ export default async function AdminReviewsPage() {
             Read customer reviews and remove any that are inappropriate.
           </p>
         </div>
-        {!live && <Badge variant="muted">Demo data — database not configured</Badge>}
+        {!live && <Badge variant="muted">Demo data - database not configured</Badge>}
       </div>
 
       <ReviewsTable initialReviews={rows} live={live} />

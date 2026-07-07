@@ -5,7 +5,7 @@ import { createAdminToken, setAdminCookie, clearAdminCookie } from "@/lib/admin/
 
 export const runtime = "nodejs";
 
-/** Admin login — email + password. */
+/** Admin login - email + password. */
 export async function POST(req: Request) {
   let parsed;
   try {

@@ -11,7 +11,7 @@ import type { Category, Order, Product, UserProfile } from "@/types";
 const fallbackCategories = (): Category[] =>
   [...categoryFixtures].sort((a, b) => a.order - b.order);
 
-/** Guard used by admin server components — throws if not authenticated. */
+/** Guard used by admin server components - throws if not authenticated. */
 async function assertAdmin(): Promise<void> {
   const session = await getAdminSession();
   if (!session) throw new Error("Unauthorized");
@@ -43,7 +43,7 @@ export async function adminGetProduct(id: string): Promise<Product | null> {
 
 /**
  * Categories for the product-form select. Falls back to the built-in fixtures
- * when Mongo is disabled, the query fails, or the collection is empty — so the
+ * when Mongo is disabled, the query fails, or the collection is empty - so the
  * admin always has some categories to pick from.
  */
 export async function adminListCategories(): Promise<Category[]> {

@@ -4,7 +4,7 @@
  * State lives in a module-level Map, so limits are counted PER SERVER INSTANCE
  * (per Edge isolate / Node process). That is sufficient for this app's current
  * single-instance / temporary setup. If you scale to multiple instances and need
- * a shared counter, swap the `buckets` store for Redis/Upstash — the `rateLimit`
+ * a shared counter, swap the `buckets` store for Redis/Upstash - the `rateLimit`
  * signature can stay the same.
  *
  * Edge-safe: uses only a Map and Date.now() (no Node-only APIs), so it works from

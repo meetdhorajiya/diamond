@@ -1,4 +1,4 @@
-/** Indian states and union territories, alphabetical — used for the checkout address dropdown. */
+/** Indian states and union territories, alphabetical - used for the checkout address dropdown. */
 export const INDIAN_STATES = [
   "Andhra Pradesh",
   "Arunachal Pradesh",

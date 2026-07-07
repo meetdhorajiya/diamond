@@ -11,7 +11,7 @@ export const runtime = "nodejs";
 
 const bodySchema = reviewSchema.extend({ productId: z.string().min(1) });
 
-/** Submit a review — only buyers of the product may review it. */
+/** Submit a review - only buyers of the product may review it. */
 export async function POST(req: Request) {
   if (!mongoEnabled) {
     return NextResponse.json({ error: "Reviews are not available right now." }, { status: 503 });

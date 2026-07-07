@@ -96,7 +96,7 @@ export default async function HomePage() {
                   <StarRating value={r.rating} />
                   {r.title && <p className="text-lg font-semibold">{r.title}</p>}
                   <p className="text-base text-muted-foreground">“{r.body}”</p>
-                  <p className="text-sm font-medium">— {r.userName}</p>
+                  <p className="text-sm font-medium">- {r.userName}</p>
                 </CardContent>
               </Card>
             ))}

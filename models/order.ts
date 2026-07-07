@@ -5,7 +5,7 @@ import { model } from "./_serialize";
 import { addressSnapshotSchema, type AddressSnapshotDoc } from "./address";
 import { ORDER_STATUSES, PAYMENT_STATUSES } from "@/lib/constants";
 
-// ---- Document interfaces (explicit — keep the type-checker bounded) ---------
+// ---- Document interfaces (explicit - keep the type-checker bounded) ---------
 export interface OrderItemDoc {
   productId: string;
   name: string;

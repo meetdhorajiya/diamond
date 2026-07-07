@@ -1,5 +1,5 @@
 /**
- * Tebha — database + storage setup.
+ * Tebha - database + storage setup.
  *
  * Idempotent setup script for the MongoDB-backed app:
  *   1. Connects to MongoDB (Mongoose).
@@ -8,7 +8,7 @@
  *   3. Idempotently creates the two Appwrite Storage buckets used for images
  *      (Appwrite is kept ONLY for Storage now).
  *
- * Run with:  npm run setup   (i.e. `tsx scripts/setup-db.ts`)  — then `npm run seed`.
+ * Run with:  npm run setup   (i.e. `tsx scripts/setup-db.ts`)  - then `npm run seed`.
  *
  * `dotenv/config` is imported FIRST so process.env is populated before any module
  * (e.g. @/lib/env, @/lib/mongodb) reads it at load time.
@@ -63,7 +63,7 @@ const imagePerms = [
 
 /**
  * Idempotently ensure a bucket exists. We check first and only create when
- * missing — Appwrite validates the plan's bucket quota BEFORE it detects a
+ * missing - Appwrite validates the plan's bucket quota BEFORE it detects a
  * duplicate id, so a blind createBucket on an existing bucket fails with a
  * "limit reached" error on capped plans. Checking first also lets several
  * logical buckets share one id (see BUCKETS) without a redundant create.
@@ -96,7 +96,7 @@ async function ensureBucket(storage: Storage, bucketId: string, name: string): P
 }
 
 async function setup(): Promise<void> {
-  console.log(`\nTebha — database setup`);
+  console.log(`\nTebha - database setup`);
 
   // MongoDB indexes ---------------------------------------------------------
   console.log("\nMongoDB");
@@ -116,7 +116,7 @@ async function setup(): Promise<void> {
     await ensureBucket(storage, BUCKETS.bannerImages, "Banner Images");
   } else {
     console.log(
-      "  ! skipped — Appwrite Storage not configured " +
+      "  ! skipped - Appwrite Storage not configured " +
         "(set NEXT_PUBLIC_APPWRITE_PROJECT_ID and APPWRITE_API_KEY to create buckets).",
     );
   }

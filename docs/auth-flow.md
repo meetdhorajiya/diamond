@@ -1,11 +1,11 @@
 # Authentication
 
-Tebha has two independent auth systems, both **fully inside Next.js** — there is
+Tebha has two independent auth systems, both **fully inside Next.js** - there is
 no Appwrite Auth anymore:
 
-1. **Customer auth** — passwordless **email + OTP**, exchanged for a pair of
+1. **Customer auth** - passwordless **email + OTP**, exchanged for a pair of
    **signed JWT cookies** (access + refresh).
-2. **Admin auth** — **email + password**, stored as a **signed cookie**.
+2. **Admin auth** - **email + password**, stored as a **signed cookie**.
 
 ---
 
@@ -14,7 +14,7 @@ no Appwrite Auth anymore:
 Customers never set a password. They prove ownership of an email address with a
 6-digit one-time code; the server then upserts a MongoDB user and issues an
 **HttpOnly access + refresh cookie pair**. Every subsequent same-origin request
-carries the access cookie automatically — there is **no Bearer-JWT flow** and the
+carries the access cookie automatically - there is **no Bearer-JWT flow** and the
 browser never talks to Appwrite for identity.
 
 ### Components
@@ -38,7 +38,7 @@ scalable. `lib/otp.ts`:
 
 - Generates a 6-digit code (`generateOtp`).
 - Stores only a **hash** of the code bound to the email
-  (`hashOtp` = `HMAC-SHA256(secret, "email:code")`) — the raw code is never
+  (`hashOtp` = `HMAC-SHA256(secret, "email:code")`) - the raw code is never
   persisted.
 - Serializes the payload `{ email, hash, exp, attempts, issued }` and appends an
   HMAC signature (`signOtp`), so the cookie is **tamper-proof**.
@@ -62,8 +62,8 @@ edge middleware can refresh **without a DB hit** (Mongoose can't run on the edge
 
 | Cookie | Const | Lifetime | Purpose |
 | --- | --- | --- | --- |
-| `tebha_session` | `SESSION_COOKIE` | 30 min (`ACCESS_MAX_AGE`) | Access token — identifies the request's user |
-| `tebha_refresh` | `SESSION_REFRESH_COOKIE` | 90 days (`REFRESH_MAX_AGE`) | Refresh token — re-mints the access token |
+| `tebha_session` | `SESSION_COOKIE` | 30 min (`ACCESS_MAX_AGE`) | Access token - identifies the request's user |
+| `tebha_refresh` | `SESSION_REFRESH_COOKIE` | 90 days (`REFRESH_MAX_AGE`) | Refresh token - re-mints the access token |
 
 `secure` is on in production. Server code reads the current user with
 `getSessionUser()` / `getSessionUserId()` from `lib/session.ts`.
@@ -94,7 +94,7 @@ edge middleware can refresh **without a DB hit** (Mongoose can't run on the edge
 
 3. Client: session-context refresh()
      - Reads the current user; the login modal closes and the UI updates. No SDK
-       call and no token handling in the browser — the cookies are HttpOnly.
+       call and no token handling in the browser - the cookies are HttpOnly.
 ```
 
 ### Why cookies (not Bearer JWTs)?
@@ -150,7 +150,7 @@ without `MONGODB_URI`, `/api/auth/session` returns **503**.
 ## Admin auth: email + password + signed cookie
 
 Admins log in with a **password**, not OTP. Sessions are a stateless signed
-cookie — no server-side session store. This system is **unchanged** by the
+cookie - no server-side session store. This system is **unchanged** by the
 migration except that credentials are now checked against MongoDB.
 
 | Piece | File | Role |
@@ -184,5 +184,5 @@ DELETE /api/admin/auth
 - The cookie is signed with `ADMIN_SESSION_SECRET`; a tampered or expired token
   parses to `null`.
 
-Admin data is **never** written straight from client components — it always
+Admin data is **never** written straight from client components - it always
 flows through `requireAdminApi()`-guarded Route Handlers.

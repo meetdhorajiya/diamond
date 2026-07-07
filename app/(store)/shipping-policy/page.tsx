@@ -9,7 +9,7 @@ export const metadata: Metadata = {
     "How and when Tebha ships your order: delivery timelines, charges and tracking across India.",
   alternates: { canonical: "/shipping-policy" },
   openGraph: {
-    title: `Shipping Policy — ${BRAND.name}`,
+    title: `Shipping Policy - ${BRAND.name}`,
     description:
       "How and when Tebha ships your order: delivery timelines, charges and tracking across India.",
     url: `${BRAND.url}/shipping-policy`,

@@ -47,7 +47,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
     }
 
-    // items/address are stored natively as objects — toDTO preserves them.
+    // items/address are stored natively as objects - toDTO preserves them.
     return NextResponse.json({ order: toDTO<Order>(doc) });
   } catch (err) {
     console.error("[admin/orders] update failed", err);

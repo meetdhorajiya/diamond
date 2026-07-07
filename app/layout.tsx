@@ -20,7 +20,7 @@ const fraunces = Fraunces({
 export const metadata: Metadata = {
   metadataBase: new URL(BRAND.url),
   title: {
-    default: `${BRAND.name} — Cotton-Linen Womenswear`,
+    default: `${BRAND.name} - Cotton-Linen Womenswear`,
     template: `%s · ${BRAND.name}`,
   },
   description: BRAND.description,
@@ -29,13 +29,13 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: BRAND.name,
-    title: `${BRAND.name} — Cotton-Linen Womenswear`,
+    title: `${BRAND.name} - Cotton-Linen Womenswear`,
     description: BRAND.description,
     url: BRAND.url,
   },
   twitter: {
     card: "summary_large_image",
-    title: `${BRAND.name} — Cotton-Linen Womenswear`,
+    title: `${BRAND.name} - Cotton-Linen Womenswear`,
     description: BRAND.description,
   },
   robots: { index: true, follow: true },

@@ -29,7 +29,7 @@ export const mongoEnabled = uri.trim().length > 0;
 /** Connect (once) and return the Mongoose instance. Throws if URI is unset. */
 export async function dbConnect(): Promise<typeof mongoose> {
   if (!mongoEnabled) {
-    throw new Error("MONGODB_URI is not set — database is unavailable.");
+    throw new Error("MONGODB_URI is not set - database is unavailable.");
   }
   if (cached.conn) return cached.conn;
   if (!cached.promise) {

@@ -1,5 +1,5 @@
 /**
- * Tebha — interactive admin creator.
+ * Tebha - interactive admin creator.
  *
  * Prompts for email, name, role and password on the terminal, then upserts an
  * entry into the `admin_users` collection with a bcrypt-hashed password. Unlike
@@ -68,7 +68,7 @@ async function askPassword(question: string): Promise<string> {
 }
 
 async function createAdmin(): Promise<void> {
-  console.log(`\nTebha — create admin\n`);
+  console.log(`\nTebha - create admin\n`);
 
   const emailRaw = await required("Email: ");
   const emailParsed = emailSchema.safeParse(emailRaw);

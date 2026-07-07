@@ -41,7 +41,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
     const cb = successRef.current;
     successRef.current = undefined;
     // The Zustand cart persists in localStorage, so a guest cart is retained
-    // across login automatically — nothing to merge or lose here.
+    // across login automatically - nothing to merge or lose here.
     await cb?.();
   }, []);
 

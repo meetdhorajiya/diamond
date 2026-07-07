@@ -15,7 +15,7 @@ import { rateLimit } from "@/lib/rate-limit";
 // overrides are optional). Sensitive auth/checkout endpoints get the tightest
 // budget, other API routes a moderate one, and everything else a generous
 // catch-all that only trips on abuse/bots. Counters are in-memory per instance
-// (see lib/rate-limit) — fine for the current single-instance setup.
+// (see lib/rate-limit) - fine for the current single-instance setup.
 const toInt = (v: string | undefined, fallback: number): number => {
   const n = Number(v);
   return Number.isInteger(n) && n > 0 ? n : fallback;
@@ -45,7 +45,7 @@ function tierFor(pathname: string): { name: string; limit: number } {
  * Edge middleware:
  *  1. Global per-IP rate limiting (returns 429 when a tier budget is exceeded).
  *  2. Silent session refresh: when the access cookie is missing/expired but the
- *     refresh cookie is valid, re-mint the access cookie (no DB needed — the
+ *     refresh cookie is valid, re-mint the access cookie (no DB needed - the
  *     refresh token carries the identity claims). Runs before every page/route
  *     so RSC always sees a valid session.
  */

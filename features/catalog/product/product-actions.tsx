@@ -152,7 +152,7 @@ export function ProductActions({ product }: { product: Product }) {
         </div>
       )}
 
-      {/* Sticky mobile buy bar — sits above the fixed mobile nav (h-20 ≈ bottom-20) */}
+      {/* Sticky mobile buy bar - sits above the fixed mobile nav (h-20 ≈ bottom-20) */}
       <div className="fixed inset-x-0 bottom-16 z-30 border-t border-border bg-background/95 p-3 backdrop-blur md:hidden">
         <div className="container-page flex items-center gap-3 px-4">
           <div className="min-w-0 flex-1">

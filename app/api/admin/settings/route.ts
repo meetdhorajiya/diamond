@@ -24,7 +24,7 @@ const patchSchema = z.object({
 });
 
 /**
- * Emergency freeze switch — toggle maintenance mode on/off (admin only).
+ * Emergency freeze switch - toggle maintenance mode on/off (admin only).
  * When flipped, the whole storefront is revalidated so the change is immediate.
  */
 export async function PATCH(req: Request) {
