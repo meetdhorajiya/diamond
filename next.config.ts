@@ -12,6 +12,12 @@ const appwriteHost = (() => {
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Origins allowed to reach the dev server's dev-only assets. Without this,
+  // opening the dev server from a phone on the same Wi-Fi (via the machine's LAN
+  // IP) is blocked, so the page never hydrates and nothing interactive works.
+  // Update or extend this list if your machine's LAN IP changes. A dev server
+  // restart is required after changing it.
+  allowedDevOrigins: ["10.71.185.222", "10.71.185.*"],
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [
