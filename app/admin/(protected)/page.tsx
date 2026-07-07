@@ -20,6 +20,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { DashboardCharts } from "@/features/admin/dashboard-charts";
+import { DashboardRefreshButton } from "@/features/admin/dashboard-refresh-button";
 
 export const dynamic = "force-dynamic";
 
@@ -62,9 +63,12 @@ export default async function AdminDashboardPage() {
             Overview of your store performance
           </p>
         </div>
-        {!stats.live && (
-          <Badge variant="muted">Demo data — Appwrite not configured</Badge>
-        )}
+        <div className="flex items-center gap-2">
+          {!stats.live && (
+            <Badge variant="muted">Demo data — Appwrite not configured</Badge>
+          )}
+          <DashboardRefreshButton />
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
