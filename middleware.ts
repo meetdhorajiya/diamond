@@ -3,10 +3,12 @@ import {
   SESSION_COOKIE,
   SESSION_REFRESH_COOKIE,
   ACCESS_MAX_AGE,
+  REFRESH_MAX_AGE,
   cookieOptions,
   verifyAccessToken,
   verifyRefreshToken,
   signAccessToken,
+  signRefreshToken,
 } from "@/lib/auth-tokens";
 import { rateLimit } from "@/lib/rate-limit";
 
@@ -85,6 +87,10 @@ export async function middleware(request: NextRequest) {
   const response = NextResponse.next({ request });
   // …and send it to the browser.
   response.cookies.set(SESSION_COOKIE, token, cookieOptions(ACCESS_MAX_AGE));
+  // Rotate the refresh cookie too (sliding window) so an active user's
+  // session keeps getting extended; only the browser copy needs updating.
+  const refreshToken = await signRefreshToken(user);
+  response.cookies.set(SESSION_REFRESH_COOKIE, refreshToken, cookieOptions(REFRESH_MAX_AGE));
   return response;
 }
 

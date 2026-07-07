@@ -13,9 +13,9 @@ import type { SessionUser } from "@/types";
  */
 
 export const ACCESS_MAX_AGE = 30 * 60; // 30 min (seconds)
-export const REFRESH_MAX_AGE = 90 * 24 * 60 * 60; // 90 days (seconds)
+export const REFRESH_MAX_AGE = 30 * 24 * 60 * 60; // 30 days (seconds)
 const ACCESS_TTL = "30m";
-const REFRESH_TTL = "90d";
+const REFRESH_TTL = "30d";
 
 const key = new TextEncoder().encode(serverEnv.sessionSecret);
 

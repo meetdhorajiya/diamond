@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { Loader2, Mail, ShieldCheck } from "lucide-react";
 import {
   Dialog,
@@ -85,6 +86,45 @@ export function AuthModal({ open, onOpenChange, onSuccess }: AuthModalProps) {
             <Button type="submit" size="lg" className="w-full" disabled={loading}>
               {loading && <Loader2 className="animate-spin" />} Send code
             </Button>
+            <p className="text-center text-sm text-muted-foreground">
+              By continuing, you agree to our{" "}
+              <Link
+                href="/terms"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary underline-offset-4 hover:underline"
+              >
+                Terms
+              </Link>
+              ,{" "}
+              <Link
+                href="/privacy-policy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary underline-offset-4 hover:underline"
+              >
+                Privacy Policy
+              </Link>
+              ,{" "}
+              <Link
+                href="/refund-policy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary underline-offset-4 hover:underline"
+              >
+                Refund Policy
+              </Link>
+              , and{" "}
+              <Link
+                href="/shipping-policy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary underline-offset-4 hover:underline"
+              >
+                Shipping Policy
+              </Link>
+              .
+            </p>
           </form>
         ) : (
           <form
