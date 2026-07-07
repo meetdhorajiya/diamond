@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { Minus, Plus, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Price } from "@/components/product/price";
 import { VariantSelector } from "@/features/catalog/product/variant-selector";
 import { useCart } from "@/features/cart/cart-store";
 import { useAuthModal } from "@/features/auth/auth-modal-context";
@@ -135,7 +134,8 @@ export function ProductActions({ product }: { product: Product }) {
             </div>
           </div>
 
-          <div className="flex flex-col gap-3 sm:flex-row">
+          {/* Desktop/tablet actions. On mobile these live in the sticky bar below. */}
+          <div className="hidden gap-3 md:flex">
             <Button
               type="button"
               size="lg"
@@ -152,20 +152,28 @@ export function ProductActions({ product }: { product: Product }) {
         </div>
       )}
 
-      {/* Sticky mobile buy bar - sits above the fixed mobile nav (h-20 ≈ bottom-20) */}
+      {/* Sticky mobile buy bar - sits above the fixed mobile nav (~64px, bottom-16). */}
       <div className="fixed inset-x-0 bottom-16 z-30 border-t border-border bg-background/95 p-3 backdrop-blur md:hidden">
         <div className="container-page flex items-center gap-3 px-4">
-          <div className="min-w-0 flex-1">
-            <Price price={product.price} discountPrice={product.discountPrice} showBadge={false} />
-          </div>
           {outOfStock ? (
-            <Button type="button" size="lg" disabled className="shrink-0">
+            <Button type="button" size="lg" disabled className="flex-1">
               Out of Stock
             </Button>
           ) : (
-            <Button type="button" size="lg" className="shrink-0" onClick={handleBuyNow}>
-              Buy Now
-            </Button>
+            <>
+              <Button
+                type="button"
+                size="lg"
+                variant="outline"
+                className="flex-1"
+                onClick={handleAddToCart}
+              >
+                <ShoppingBag /> Add to Cart
+              </Button>
+              <Button type="button" size="lg" className="flex-1" onClick={handleBuyNow}>
+                Buy Now
+              </Button>
+            </>
           )}
         </div>
       </div>
