@@ -153,11 +153,12 @@ export function ProductActions({ product }: { product: Product }) {
       )}
 
       {/* Sticky mobile buy bar - sits above the fixed mobile nav plus the device
-          safe area (see --bottom-safe). container-page already pads the sides. */}
+          safe area (see --bottom-safe). Buttons use tighter padding and min-w-0
+          so the two of them always fit the phone width without overflowing. */}
       <div className="fixed inset-x-0 bottom-[var(--bottom-safe)] z-30 border-t border-border bg-background/95 p-3 backdrop-blur md:hidden">
-        <div className="container-page flex items-center gap-3">
+        <div className="flex items-center gap-2">
           {outOfStock ? (
-            <Button type="button" size="lg" disabled className="flex-1">
+            <Button type="button" size="lg" disabled className="min-w-0 flex-1">
               Out of Stock
             </Button>
           ) : (
@@ -166,12 +167,17 @@ export function ProductActions({ product }: { product: Product }) {
                 type="button"
                 size="lg"
                 variant="outline"
-                className="flex-1"
+                className="min-w-0 flex-1 px-3 text-base"
                 onClick={handleAddToCart}
               >
                 <ShoppingBag /> Add to Cart
               </Button>
-              <Button type="button" size="lg" className="flex-1" onClick={handleBuyNow}>
+              <Button
+                type="button"
+                size="lg"
+                className="min-w-0 flex-1 px-3 text-base"
+                onClick={handleBuyNow}
+              >
                 Buy Now
               </Button>
             </>
