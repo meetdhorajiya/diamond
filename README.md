@@ -38,9 +38,9 @@ labels, and full accessibility (aria labels, keyboard support, visible focus).
 
 Customers browse the catalog, search, add to cart, log in with **email + OTP**,
 and check out (prepaid only - no COD). Payment is a **temporary dummy UPI/card
-flow** - there is no payment gateway yet; the customer pays out-of-band to static
-UPI/card details and the order is confirmed immediately (see
-[`docs/payment-flow.md`](docs/payment-flow.md)). A hidden `/admin` CRM lets staff
+flow** - there is no payment gateway yet; the customer types any test card/UPI
+details (nothing is validated - all dummy payments are accepted) and the order is
+confirmed immediately (see [`docs/payment-flow.md`](docs/payment-flow.md)). A hidden `/admin` CRM lets staff
 manage products, orders, customers, reviews, banners and CMS pages.
 
 ## Tech stack
@@ -116,12 +116,6 @@ Variables prefixed with `NEXT_PUBLIC_` are exposed to the browser bundle.
 | `AUTH_OTP_SECRET` | server | yes | Long random string used to sign/verify the OTP cookie. |
 | `ADMIN_SESSION_SECRET` | server | yes | Long random string used to sign the admin session cookie. |
 | `NEXT_PUBLIC_SITE_URL` | client | yes | Canonical site URL - absolute links, SEO metadata, emails. |
-| `NEXT_PUBLIC_PAYMENT_UPI_ID` | client | no* | **Dummy payment** - UPI VPA shown on the checkout page. Display only; the server never reads it. |
-| `NEXT_PUBLIC_PAYMENT_UPI_NAME` | client | no* | **Dummy payment** - payee name shown next to the UPI id. Display only. |
-| `NEXT_PUBLIC_PAYMENT_CARD_NUMBER` | client | no* | **Dummy payment** - card number shown on the checkout page. Display only. |
-| `NEXT_PUBLIC_PAYMENT_CARD_EXPIRY` | client | no* | **Dummy payment** - card expiry (MM/YY) shown on the checkout page. Display only. |
-| `NEXT_PUBLIC_PAYMENT_CARD_CVV` | client | no* | **Dummy payment** - card CVV shown on the checkout page. Display only. |
-| `NEXT_PUBLIC_PAYMENT_CARD_NAME` | client | no* | **Dummy payment** - cardholder name shown on the checkout page. Display only. |
 | `RATE_LIMIT_WINDOW_MS` | server | no | Fixed window (ms) for the in-memory per-IP rate limiter in `middleware.ts` (default `60000`). |
 | `RATE_LIMIT_MAX` | server | no | Max requests per window for non-`/api` routes, per IP (default `600`). |
 | `RATE_LIMIT_API_MAX` | server | no | Max requests per window for `/api/*` routes other than auth/checkout, per IP (default `100`). |

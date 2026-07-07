@@ -7,9 +7,10 @@
  *   - No Resend key     -> mock OTP (code "000000"), no email is sent
  *   - No Appwrite Storage keys -> image upload returns a clear error
  *
- * Payments are currently a TEMPORARY dummy flow: the checkout screen shows the
- * static UPI / card details from NEXT_PUBLIC_PAYMENT_* and the order is confirmed
- * without a real gateway. Swap this out when a live provider is wired back in.
+ * Payments are currently a TEMPORARY dummy flow: the checkout screen accepts any
+ * test card / UPI details the customer types (nothing is validated) and the order
+ * is confirmed without a real gateway. There are no payment env vars. Swap this
+ * out when a live provider is wired back in.
  */
 
 function bool(...vals: (string | undefined)[]): boolean {
@@ -22,20 +23,6 @@ export const publicEnv = {
   appwriteEndpoint: process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT ?? "https://cloud.appwrite.io/v1",
   appwriteProjectId: process.env.NEXT_PUBLIC_APPWRITE_PROJECT_ID ?? "",
   siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
-};
-
-/**
- * TEMPORARY dummy payment details shown on the checkout screen (no live gateway).
- * These are public by design - they are the merchant's receive-side UPI / card
- * details the customer pays to, not any secret.
- */
-export const paymentEnv = {
-  upiId: process.env.NEXT_PUBLIC_PAYMENT_UPI_ID ?? "",
-  upiName: process.env.NEXT_PUBLIC_PAYMENT_UPI_NAME ?? "",
-  cardNumber: process.env.NEXT_PUBLIC_PAYMENT_CARD_NUMBER ?? "",
-  cardExpiry: process.env.NEXT_PUBLIC_PAYMENT_CARD_EXPIRY ?? "",
-  cardCvv: process.env.NEXT_PUBLIC_PAYMENT_CARD_CVV ?? "",
-  cardName: process.env.NEXT_PUBLIC_PAYMENT_CARD_NAME ?? "",
 };
 
 export const MOCK_OTP_CODE = "000000";

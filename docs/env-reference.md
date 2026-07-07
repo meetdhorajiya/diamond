@@ -29,12 +29,6 @@ file.
 | `RESEND_API_KEY` | server | dev-optional | `""` | Resend API key (sends login OTP). Unset ⇒ mock OTP `000000`, no email. |
 | `EMAIL_FROM` | server | dev-optional | `Tebha <onboarding@resend.dev>` | Sender identity `Name <email>`. `onboarding@resend.dev` needs no domain (test mode delivers only to the account owner). |
 | `AUTH_OTP_SECRET` | server | yes | `dev-insecure-otp-secret-change-me` | Signs/verifies the OTP cookie (HMAC key). Set a long random string in production. |
-| `NEXT_PUBLIC_PAYMENT_UPI_ID` | client | dev-optional | `""` | **Dummy payment** - UPI VPA shown on the checkout page for out-of-band payment. Display only; no gateway. |
-| `NEXT_PUBLIC_PAYMENT_UPI_NAME` | client | dev-optional | `""` | **Dummy payment** - payee name shown next to the UPI id. Display only. |
-| `NEXT_PUBLIC_PAYMENT_CARD_NUMBER` | client | dev-optional | `""` | **Dummy payment** - card number shown on the checkout page. Display only; no gateway. |
-| `NEXT_PUBLIC_PAYMENT_CARD_EXPIRY` | client | dev-optional | `""` | **Dummy payment** - card expiry (MM/YY) shown on the checkout page. Display only. |
-| `NEXT_PUBLIC_PAYMENT_CARD_CVV` | client | dev-optional | `""` | **Dummy payment** - card CVV shown on the checkout page. Display only. |
-| `NEXT_PUBLIC_PAYMENT_CARD_NAME` | client | dev-optional | `""` | **Dummy payment** - cardholder name shown on the checkout page. Display only. |
 | `RATE_LIMIT_WINDOW_MS` | server | no | `60000` | Fixed window (ms) for the in-memory per-IP rate limiter in `middleware.ts`. |
 | `RATE_LIMIT_MAX` | server | no | `600` | Max requests per window for non-`/api` routes (per IP). |
 | `RATE_LIMIT_API_MAX` | server | no | `100` | Max requests per window for `/api/*` routes other than auth/checkout (per IP). |
@@ -56,11 +50,11 @@ true only when **all** of its keys are set to a non-empty value:
 `integrationStatus()` reports each integration as `live` / `fixtures` / `mock` /
 `disabled` and is logged once at server boot.
 
-> **Payments are a dummy flow.** There is **no payment gateway**. Checkout is
-> gated only by `mongoEnabled` (503 when Mongo is unconfigured); the customer pays
-> out-of-band using the static UPI/card details from the `NEXT_PUBLIC_PAYMENT_*`
-> variables, and the order is confirmed immediately. See
-> [`payment-flow.md`](payment-flow.md).
+> **Payments are a dummy flow.** There is **no payment gateway** and **no payment
+> env vars**. Checkout is gated only by `mongoEnabled` (503 when Mongo is
+> unconfigured); the customer types any test card/UPI details into the checkout
+> fields (nothing is validated - all dummy payments are accepted), and the order
+> is confirmed immediately. See [`payment-flow.md`](payment-flow.md).
 
 > **Note:** the old `appwritePublicEnabled` / `appwriteServerEnabled` flags are
 > **gone**. Data availability is now governed solely by `mongoEnabled`;

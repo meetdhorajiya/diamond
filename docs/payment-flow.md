@@ -1,11 +1,12 @@
 # Payment flow
 
 > **Temporary.** Tebha currently has **no payment gateway**. Checkout uses a
-> **dummy UPI/card flow**: the customer pays **out-of-band** to static UPI/card
-> details shown on the page, and the order is confirmed **immediately** on the
-> server - there is **no signature verification, no client SDK, and no real
-> capture of funds**. This is a stopgap; see [Swapping in a real gateway](#swapping-in-a-real-gateway)
-> below. There is still **no COD**.
+> **dummy UPI/card flow**: the customer types **any** test card / UPI details on
+> the page (nothing is validated - all dummy payments are accepted), and the
+> order is confirmed **immediately** on the server - there is **no signature
+> verification, no client SDK, and no real capture of funds**. This is a stopgap;
+> see [Swapping in a real gateway](#swapping-in-a-real-gateway) below. There is
+> still **no COD**.
 
 The order lives in **MongoDB**. When the customer submits, the server creates a
 pending order and, in the same request, marks it paid - decrementing stock at
@@ -15,16 +16,14 @@ that moment.
 
 | Piece | File | Role |
 | --- | --- | --- |
-| Client checkout | `app/(store)/checkout/page.tsx` | Shows the static UPI + card details; posts the order |
+| Client checkout | `app/(store)/checkout/page.tsx` | Editable card / UPI fields (any test value); posts the order |
 | Create-order handler | `app/api/checkout/order/route.ts` | Create pending order, then confirm it (dummy payment) |
 | Order service | `services/orders.ts` | `createPendingOrder`, `markOrderPaid`, `getOrderById`, `getUserOrders` |
 
-The static payment details rendered on the checkout page come from the
-`NEXT_PUBLIC_PAYMENT_*` env vars (see [`env-reference.md`](env-reference.md)):
-`NEXT_PUBLIC_PAYMENT_UPI_ID`, `NEXT_PUBLIC_PAYMENT_UPI_NAME`,
-`NEXT_PUBLIC_PAYMENT_CARD_NUMBER`, `NEXT_PUBLIC_PAYMENT_CARD_EXPIRY`,
-`NEXT_PUBLIC_PAYMENT_CARD_CVV`, `NEXT_PUBLIC_PAYMENT_CARD_NAME`. They are
-**display only** - nothing on the server reads or validates them.
+The card / UPI fields on the checkout page are **plain editable inputs** with no
+default value - the customer (or developer testing) can type **anything**. There
+are **no payment env vars**, and nothing on the server reads or validates the
+entered details.
 
 The customer is identified by the **HttpOnly session cookie** (`getSessionUserId()`),
 which is sent automatically on this same-origin `fetch()` call. There is **no
@@ -36,8 +35,8 @@ which is sent automatically on this same-origin `fetch()` call. There is **no
 Client (checkout page)
   1. withAuth(...) - ensure the customer is logged in (session cookie present)
   2. Save / select delivery address
-  3. Show the static UPI + card details (from NEXT_PUBLIC_PAYMENT_*) and ask the
-     customer to pay out-of-band, then confirm they've paid.
+  3. Customer types any test card / UPI details into the editable fields (no
+     value is validated) and clicks Pay.
 
   4. POST /api/checkout/order              (session cookie sent automatically)
      body { items: [{ productId, size, color, qty }], address }
@@ -70,11 +69,11 @@ Client (checkout page)
   rejected. This part is still real and important.
 - Stock is decremented inside `markOrderPaid`, which is **idempotent** (returns
   early if the order is already `paid`), so a retry cannot double-decrement.
-- **There is no proof of payment.** Because the "payment" happens out-of-band,
-  the server confirms the order on trust the moment the request arrives - a client
-  that reaches this endpoint gets a `confirmed` order regardless of whether any
-  money moved. Reconcile received payments manually against orders until a real
-  gateway is wired in.
+- **There is no proof of payment.** The entered card / UPI details are never
+  checked, so the server confirms the order on trust the moment the request
+  arrives - a client that reaches this endpoint gets a `confirmed` order
+  regardless of whether any money moved. Reconcile received payments manually
+  against orders until a real gateway is wired in.
 
 ## Amounts & currency
 
@@ -93,9 +92,9 @@ state) lives entirely in **MongoDB**.
 
 If `/api/checkout/order` returns **503**, checkout isn't configured
 (`mongoEnabled` is false - Mongo is unconfigured). The checkout UI shows a
-friendly "payments not configured" message rather than failing silently. Note the
-`NEXT_PUBLIC_PAYMENT_*` display vars do **not** gate checkout; only `mongoEnabled`
-does.
+friendly "payments not configured" message rather than failing silently. The
+dummy payment flow has **no env vars of its own**; only `mongoEnabled` gates
+checkout.
 
 ## Swapping in a real gateway
 
@@ -111,7 +110,8 @@ When a real payment provider is added, the shape to restore is roughly:
    confirm the order belongs to the authenticated user, and only then call
    `markOrderPaid` to flip the order to `paid` / `confirmed` and decrement stock.
 4. Gate checkout on a new derived flag (e.g. `paymentEnabled`) in `lib/env.ts` in
-   addition to `mongoEnabled`, and drop the `NEXT_PUBLIC_PAYMENT_*` display vars.
+   addition to `mongoEnabled`, replacing the editable dummy card / UPI fields with
+   the provider's widget.
 
 Until then, keep treating this flow as **temporary and unauthenticated at the
 payment layer**.

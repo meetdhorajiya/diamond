@@ -9,8 +9,9 @@ export const runtime = "nodejs";
 
 /**
  * Place an order. Payments are a TEMPORARY dummy flow (no gateway): the customer
- * pays to the static UPI / card shown at checkout, so we create the order and
- * confirm it immediately (mark paid + decrement stock).
+ * enters any test card / UPI details at checkout (nothing is validated - all
+ * dummy payments are accepted), so we create the order and confirm it immediately
+ * (mark paid + decrement stock).
  */
 export async function POST(req: Request) {
   if (!mongoEnabled) {
