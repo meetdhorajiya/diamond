@@ -41,21 +41,6 @@ interface OrderResponse {
   error?: string;
 }
 
-/**
- * DUMMY payment presets (no real gateway). The checkout renders a realistic
- * card/UPI form pre-filled with these test values so the flow looks and feels
- * like a real payment — but tapping "Pay" simply places the order; nothing is
- * ever charged. Overridable via the NEXT_PUBLIC_PAYMENT_* env vars (inlined
- * into the client bundle at build), with safe test-card fallbacks.
- */
-const PAYMENT = {
-  cardNumber: process.env.NEXT_PUBLIC_PAYMENT_CARD_NUMBER || "4242 4242 4242 4242",
-  cardExpiry: process.env.NEXT_PUBLIC_PAYMENT_CARD_EXPIRY || "12 / 34",
-  cardCvv: process.env.NEXT_PUBLIC_PAYMENT_CARD_CVV || "123",
-  cardName: process.env.NEXT_PUBLIC_PAYMENT_CARD_NAME || "DEV TESTER",
-  upiId: process.env.NEXT_PUBLIC_PAYMENT_UPI_ID || "devtest@upi",
-};
-
 /** Group a card number into 4-digit blocks, capped at 16 digits. */
 function formatCardNumber(raw: string): string {
   const digits = raw.replace(/\D/g, "").slice(0, 16);
@@ -159,13 +144,13 @@ export default function CheckoutPage() {
   const [loadingAddress, setLoadingAddress] = React.useState(true);
   const [paying, setPaying] = React.useState(false);
 
-  // Dummy payment form — pre-filled with test values so the flow looks real.
+  // Dummy payment form — the developer enters test details manually on the frontend.
   const [method, setMethod] = React.useState<"card" | "upi">("card");
-  const [cardNumber, setCardNumber] = React.useState(PAYMENT.cardNumber);
-  const [cardName, setCardName] = React.useState(PAYMENT.cardName);
-  const [cardExpiry, setCardExpiry] = React.useState(PAYMENT.cardExpiry);
-  const [cardCvv, setCardCvv] = React.useState(PAYMENT.cardCvv);
-  const [upiId, setUpiId] = React.useState(PAYMENT.upiId);
+  const [cardNumber, setCardNumber] = React.useState("");
+  const [cardName, setCardName] = React.useState("");
+  const [cardExpiry, setCardExpiry] = React.useState("");
+  const [cardCvv, setCardCvv] = React.useState("");
+  const [upiId, setUpiId] = React.useState("");
 
   // Require login: prompt once the session has resolved.
   React.useEffect(() => {
@@ -393,8 +378,8 @@ export default function CheckoutPage() {
                       Dummy payment for dev-testing
                     </p>
                     <p className="mt-0.5 text-sm text-muted-foreground">
-                      This is a simulated gateway. The fields are pre-filled with test details,
-                      so no real card is charged and no money moves.
+                      This is a simulated gateway. Enter any test card or UPI details below —
+                      no real card is charged and no money moves.
                     </p>
                   </div>
                 </div>
