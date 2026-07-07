@@ -22,7 +22,6 @@ export const publicEnv = {
   // Appwrite is kept ONLY for image Storage; project id + endpoint build view URLs.
   appwriteEndpoint: process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT ?? "https://cloud.appwrite.io/v1",
   appwriteProjectId: process.env.NEXT_PUBLIC_APPWRITE_PROJECT_ID ?? "",
-  siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
 };
 
 export const MOCK_OTP_CODE = "000000";
