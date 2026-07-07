@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { MAX_PRODUCT_IMAGES, MAX_IMAGE_BYTES } from "@/lib/constants";
 import { Button } from "@/components/ui/button";
+import { ImageCropper } from "@/features/admin/image-cropper";
 
 interface ImageUploaderProps {
   /** Current image URLs (controlled). */
@@ -17,46 +18,59 @@ interface ImageUploaderProps {
 
 const ACCEPT = "image/jpeg,image/png,image/webp";
 
-/** Multi-image uploader - posts each file to /api/admin/upload, stores URLs. */
+/** Single-image uploader - crop each file to 3:4, post to /api/admin/upload, store URLs. */
 export function ImageUploader({ value, onChange }: ImageUploaderProps) {
   const inputRef = React.useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = React.useState(false);
+  const [cropFile, setCropFile] = React.useState<File | null>(null);
 
   const remaining = MAX_PRODUCT_IMAGES - value.length;
 
-  async function handleFiles(files: FileList | null) {
-    if (!files || files.length === 0) return;
-    const selected = Array.from(files).slice(0, remaining);
-    if (files.length > remaining) {
-      toast.error(`You can upload up to ${MAX_PRODUCT_IMAGES} images.`);
+  /** POST a single file to the upload endpoint, return its URL or null on failure. */
+  async function uploadFile(file: File): Promise<string | null> {
+    const form = new FormData();
+    form.append("file", file);
+    const res = await fetch("/api/admin/upload", { method: "POST", body: form });
+    if (!res.ok) {
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      toast.error(data.error ?? "Could not upload image.");
+      return null;
     }
+    const data = (await res.json()) as { url: string };
+    return data.url;
+  }
 
+  function handleSelect(files: FileList | null) {
+    const file = files?.[0];
+    if (inputRef.current) inputRef.current.value = "";
+    if (!file) return;
+    if (remaining <= 0) {
+      toast.error(`You can upload up to ${MAX_PRODUCT_IMAGES} images.`);
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      toast.error(`"${file.name}" is larger than 5 MB.`);
+      return;
+    }
+    setCropFile(file);
+  }
+
+  async function handleCropped(file: File) {
+    setCropFile(null);
     setUploading(true);
-    const uploaded: string[] = [];
     try {
-      for (const file of selected) {
-        if (file.size > MAX_IMAGE_BYTES) {
-          toast.error(`"${file.name}" is larger than 5 MB.`);
-          continue;
-        }
-        const form = new FormData();
-        form.append("file", file);
-        const res = await fetch("/api/admin/upload", { method: "POST", body: form });
-        if (!res.ok) {
-          const data = (await res.json().catch(() => ({}))) as { error?: string };
-          toast.error(data.error ?? `Could not upload "${file.name}".`);
-          continue;
-        }
-        const data = (await res.json()) as { url: string };
-        uploaded.push(data.url);
-      }
-      if (uploaded.length > 0) {
-        onChange([...value, ...uploaded].slice(0, MAX_PRODUCT_IMAGES));
+      const url = await uploadFile(file);
+      if (url) {
+        onChange([...value, url].slice(0, MAX_PRODUCT_IMAGES));
       }
     } finally {
       setUploading(false);
-      if (inputRef.current) inputRef.current.value = "";
     }
+  }
+
+  function openPicker() {
+    if (remaining <= 0 || uploading) return;
+    inputRef.current?.click();
   }
 
   function removeAt(index: number) {
@@ -93,13 +107,13 @@ export function ImageUploader({ value, onChange }: ImageUploaderProps) {
         {remaining > 0 && (
           <button
             type="button"
-            onClick={() => inputRef.current?.click()}
+            onClick={openPicker}
             disabled={uploading}
             className={cn(
               "flex size-24 flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-border text-muted-foreground transition-colors hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               uploading && "cursor-not-allowed opacity-60",
             )}
-            aria-label="Upload images"
+            aria-label="Upload image"
           >
             {uploading ? (
               <Loader2 className="size-6 animate-spin" aria-hidden="true" />
@@ -115,22 +129,28 @@ export function ImageUploader({ value, onChange }: ImageUploaderProps) {
         ref={inputRef}
         type="file"
         accept={ACCEPT}
-        multiple
         className="hidden"
-        onChange={(e) => void handleFiles(e.target.files)}
+        onChange={(e) => handleSelect(e.target.files)}
       />
 
       <p className="text-sm text-muted-foreground">
-        JPEG, PNG or WebP. Up to {MAX_PRODUCT_IMAGES} images, 5 MB each.{" "}
+        JPEG, PNG or WebP. Crop before upload. Up to {MAX_PRODUCT_IMAGES} images.{" "}
         {value.length}/{MAX_PRODUCT_IMAGES} added.
       </p>
 
       {value.length === 0 && (
-        <Button type="button" variant="outline" size="lg" onClick={() => inputRef.current?.click()} disabled={uploading}>
+        <Button type="button" variant="outline" size="lg" onClick={openPicker} disabled={uploading}>
           <Upload className="size-5" aria-hidden="true" />
-          Choose images
+          Choose image
         </Button>
       )}
+
+      <ImageCropper
+        file={cropFile}
+        open={cropFile !== null}
+        onCancel={() => setCropFile(null)}
+        onCropped={(file) => void handleCropped(file)}
+      />
     </div>
   );
 }

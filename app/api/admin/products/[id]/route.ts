@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { requireAdminApi } from "@/lib/admin/session";
+import { deleteStoredImages } from "@/lib/appwrite/server";
 import { dbConnect } from "@/lib/mongodb";
 import { CategoryModel, ProductModel, toDTO } from "@/models";
 import { mongoEnabled } from "@/lib/env";
@@ -107,10 +108,18 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
 
   try {
     await dbConnect();
-    // Capture the slug so we can also drop the (now-404) product detail page.
-    const deleted = await ProductModel.findByIdAndDelete(id).select({ slug: 1 }).lean();
-    if (deleted) revalidateProduct(toDTO<Product>(deleted)?.slug);
-    else revalidateCatalog();
+    // Capture the slug (to drop the now-404 detail page) and images (to clean up
+    // their orphaned files in Appwrite storage after the DB record is gone).
+    const deleted = await ProductModel.findByIdAndDelete(id).select({ slug: 1, images: 1 }).lean();
+    if (deleted) {
+      const product = toDTO<Product>(deleted);
+      revalidateProduct(product?.slug);
+      // Delete the DB doc first, then best-effort remove the images so a storage
+      // hiccup never leaves a half-deleted product. Failures are logged, not thrown.
+      await deleteStoredImages(product?.images ?? []);
+    } else {
+      revalidateCatalog();
+    }
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("[admin/products] delete failed", err);
