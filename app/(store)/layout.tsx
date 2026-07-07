@@ -18,7 +18,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
     <>
       <Header />
       {/* pb accounts for the fixed mobile bottom nav */}
-      <main className="flex-1 pb-20 md:pb-0">{children}</main>
+      <main className="flex-1 pb-[var(--bottom-safe)] md:pb-0">{children}</main>
       <Footer />
       <MobileNav />
     </>

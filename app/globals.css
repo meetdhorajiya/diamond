@@ -43,6 +43,12 @@
   --ring: 22 45% 42%;
 
   --radius: 0.75rem;
+
+  /* Height of the fixed mobile bottom nav content (icon + label + padding). */
+  --bottom-nav-h: 4rem;
+  /* Clearance for anything that must sit above the mobile nav, including the
+     device safe area (home indicator). */
+  --bottom-safe: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom));
 }
 
 @theme inline {
