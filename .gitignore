@@ -41,4 +41,8 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# local dev storage & data
+/public/uploads/
+/.local-data/
+
 .vercel

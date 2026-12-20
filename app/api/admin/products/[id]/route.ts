@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { requireAdminApi } from "@/lib/admin/session";
-import { deleteStoredImages } from "@/lib/appwrite/server";
+import { deleteStoredImages } from "@/lib/storage";
 import { dbConnect } from "@/lib/mongodb";
 import { CategoryModel, ProductModel, toDTO } from "@/models";
 import { mongoEnabled } from "@/lib/env";

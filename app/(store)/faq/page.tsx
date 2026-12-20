@@ -10,12 +10,12 @@ import { BRAND } from "@/lib/constants";
 export const metadata: Metadata = {
   title: "Frequently Asked Questions",
   description:
-    "Answers to common questions about Tebha: shipping, returns, sizing, payments and order tracking.",
+    "Answers to common questions about Demo: GIA & IGI certification, insured vault delivery, returns, payments, and order tracking.",
   alternates: { canonical: "/faq" },
   openGraph: {
     title: `FAQ - ${BRAND.name}`,
     description:
-      "Answers to common questions about Tebha: shipping, returns, sizing, payments and order tracking.",
+      "Answers to common questions about Demo: GIA & IGI certification, insured vault delivery, returns, payments, and order tracking.",
     url: `${BRAND.url}/faq`,
     type: "website",
   },
@@ -25,24 +25,24 @@ type Faq = { question: string; answer: string };
 
 const FAQS: Faq[] = [
   {
-    question: "How long will my order take to arrive?",
+    question: "How long will my insured delivery take to arrive?",
     answer:
-      "Most orders are packed within 1-2 business days and delivered across India in about 4-7 business days. Once your order ships, we will email you a tracking link so you can follow it every step of the way.",
+      "Certified diamonds are dispatched from our vault within 1-2 business days via insured courier and delivered across India in 3-5 business days with a tracking link.",
   },
   {
-    question: "How much does shipping cost?",
+    question: "How much does insured shipping cost?",
     answer:
-      "Shipping charges, if any, are shown clearly at checkout before you pay. There are no hidden fees, so the total you see is the total you pay.",
+      "Complimentary insured vault shipping is included on all loose diamond orders across India. Any applicable charges are shown clearly at checkout before payment.",
   },
   {
-    question: "Can I return or exchange an item?",
+    question: "Can I return or exchange a diamond?",
     answer:
-      "Yes. If something isn't right, you can request a return within 7 days of delivery, as long as the item is unworn, unwashed and has its original tags. Please see our Refund Policy page for the full details and step-by-step instructions.",
+      "Yes. You may request a return within 7 days of delivery provided the diamond is unmounted, in original condition, and accompanied by its original GIA or IGI dossier and security seal.",
   },
   {
-    question: "How do I choose the right size?",
+    question: "How do I choose the right carat and clarity grade?",
     answer:
-      "Every product page lists the available sizes. Our cotton-linen pieces are made for a comfortable, relaxed fit. If you are between two sizes, we generally suggest choosing the larger one. Still unsure? Email us and we'll gladly help you pick.",
+      "Each product page lists available carat weights, color/clarity grades (such as D-VVS1, E-VVS2, F-VS1), and cut certification. Reach out to our gemologists for tailored guidance.",
   },
   {
     question: "What payment methods do you accept?",
@@ -60,7 +60,7 @@ const FAQS: Faq[] = [
       "Once you are logged in, open the Orders page from your account to see the current status of every order. We also email you updates, including a tracking link, as your parcel moves from packed to shipped to delivered.",
   },
   {
-    question: "How do I contact Tebha for help?",
+    question: "How do I contact Demo for help?",
     answer: `We're always happy to help. Email us at ${BRAND.supportEmail} or message us on Instagram, and our team will respond as soon as we can.`,
   },
 ];
@@ -73,7 +73,7 @@ export default function FaqPage() {
           Frequently Asked Questions
         </h1>
         <p className="mt-2 text-lg text-muted-foreground">
-          Everything you need to know about shopping with Tebha.
+          Everything you need to know about acquiring certified diamonds with Demo.
         </p>
       </header>
 

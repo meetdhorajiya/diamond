@@ -111,7 +111,7 @@ export function ProductForm({ categories, product }: ProductFormProps) {
                 <Label htmlFor="pf-name">Product name</Label>
                 <Input
                   id="pf-name"
-                  placeholder="e.g. Cotton-linen kurta"
+                  placeholder="e.g. 1.02ct Round Brilliant Solitaire (D / VVS1)"
                   aria-invalid={errors.name ? true : undefined}
                   {...register("name")}
                 />
@@ -123,7 +123,7 @@ export function ProductForm({ categories, product }: ProductFormProps) {
                 <Textarea
                   id="pf-description"
                   rows={5}
-                  placeholder="Fabric, fit, care and styling notes"
+                  placeholder="4Cs specifications, GIA/IGI dossier notes, fluorescence, polish, symmetry"
                   aria-invalid={errors.description ? true : undefined}
                   {...register("description")}
                 />
@@ -134,10 +134,10 @@ export function ProductForm({ categories, product }: ProductFormProps) {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="pf-fabric">Fabric</Label>
+                  <Label htmlFor="pf-fabric">Cut &amp; Certification</Label>
                   <Input
                     id="pf-fabric"
-                    placeholder="e.g. Cotton-linen blend"
+                    placeholder="e.g. GIA · Ideal Cut"
                     {...register("fabric")}
                   />
                   {errors.fabric && (
@@ -145,15 +145,15 @@ export function ProductForm({ categories, product }: ProductFormProps) {
                   )}
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="pf-sku">SKU</Label>
-                  <Input id="pf-sku" placeholder="e.g. TBH-KRT-001" {...register("sku")} />
+                  <Label htmlFor="pf-sku">Vault ID / SKU</Label>
+                  <Input id="pf-sku" placeholder="e.g. DM-RND-001" {...register("sku")} />
                   {errors.sku && <p className="text-sm text-destructive">{errors.sku.message}</p>}
                 </div>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="pf-sizes">Sizes</Label>
+                  <Label htmlFor="pf-sizes">Carat Weights</Label>
                   <Controller
                     control={control}
                     name="sizes"
@@ -162,13 +162,13 @@ export function ProductForm({ categories, product }: ProductFormProps) {
                         id="pf-sizes"
                         value={field.value ?? []}
                         onChange={field.onChange}
-                        placeholder="Type a size and press Enter (S, M, L…)"
+                        placeholder="Type carat weight and press Enter (0.50 ct, 1.00 ct...)"
                       />
                     )}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="pf-colors">Colors</Label>
+                  <Label htmlFor="pf-colors">Color &amp; Clarity Grades</Label>
                   <Controller
                     control={control}
                     name="colors"
@@ -177,7 +177,7 @@ export function ProductForm({ categories, product }: ProductFormProps) {
                         id="pf-colors"
                         value={field.value ?? []}
                         onChange={field.onChange}
-                        placeholder="Type a color and press Enter"
+                        placeholder="Type grade and press Enter (D - VVS1, E - VVS2...)"
                       />
                     )}
                   />

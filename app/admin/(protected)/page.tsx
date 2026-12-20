@@ -172,7 +172,7 @@ export default async function AdminDashboardPage() {
 
       <Separator />
       <p className="text-center text-xs text-muted-foreground">
-        Tebha Admin · figures reflect paid orders only
+        Demo Admin · figures reflect paid orders only
       </p>
     </div>
   );

@@ -6,12 +6,12 @@ import { BRAND } from "@/lib/constants";
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description:
-    "How Tebha collects, uses and protects your personal information when you shop with us.",
+    "How Demo collects, uses and protects your personal information when you acquire certified diamonds with us.",
   alternates: { canonical: "/privacy-policy" },
   openGraph: {
     title: `Privacy Policy - ${BRAND.name}`,
     description:
-      "How Tebha collects, uses and protects your personal information when you shop with us.",
+      "How Demo collects, uses and protects your personal information when you acquire certified diamonds with us.",
     url: `${BRAND.url}/privacy-policy`,
     type: "website",
   },

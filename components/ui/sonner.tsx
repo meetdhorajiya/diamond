@@ -2,7 +2,7 @@
 
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 
-/** App-wide toast host, themed to the Tebha palette. */
+/** App-wide toast host, themed to the Demo palette. */
 export function Toaster(props: ToasterProps) {
   return (
     <Sonner

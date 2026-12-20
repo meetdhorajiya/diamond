@@ -1,63 +1,69 @@
 /**
- * Environment loader with graceful degradation.
+ * Environment loader with strict dev (local) vs prod (AWS Amplify) separation.
  *
- * Every integration is optional at boot. Feature code checks the `*Enabled`
- * flags so the app runs in a dev/mock mode when keys are missing:
- *   - No MONGODB_URI    -> catalog/cms read from seed fixtures; auth/checkout 503
- *   - No Resend key     -> mock OTP (code "000000"), no email is sent
- *   - No Appwrite Storage keys -> image upload returns a clear error
- *
- * Payments are currently a TEMPORARY dummy flow: the checkout screen accepts any
- * test card / UPI details the customer types (nothing is validated) and the order
- * is confirmed without a real gateway. There are no payment env vars. Swap this
- * out when a live provider is wired back in.
+ * ENV_VAR = "dev" | "prod" (defaults to "dev")
+ *   - dev:  local disk storage (/public/uploads), local disk JSON store
+ *           (.local-data/) or local MongoDB if MONGODB_URI is set, mock OTP (000000).
+ *   - prod: AWS Amplify SSR with AWS S3 storage, MongoDB, and Resend email.
  */
 
 function bool(...vals: (string | undefined)[]): boolean {
   return vals.every((v) => typeof v === "string" && v.trim().length > 0);
 }
 
+export type AppEnvMode = "dev" | "prod";
+
+const rawEnvVar = (process.env.ENV_VAR ?? "dev").trim().toLowerCase();
+export const ENV_VAR: AppEnvMode = rawEnvVar === "prod" ? "prod" : "dev";
+export const isProd = ENV_VAR === "prod";
+export const isDev = ENV_VAR === "dev";
+
 // ---- Public (client-safe) ---------------------------------------------------
 export const publicEnv = {
-  // Appwrite is kept ONLY for image Storage; project id + endpoint build view URLs.
-  appwriteEndpoint: process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT ?? "https://cloud.appwrite.io/v1",
-  appwriteProjectId: process.env.NEXT_PUBLIC_APPWRITE_PROJECT_ID ?? "",
+  envVar: ENV_VAR,
+  s3PublicUrl: process.env.NEXT_PUBLIC_S3_PUBLIC_URL ?? "",
 };
 
 export const MOCK_OTP_CODE = "000000";
 
 // ---- Server-only ------------------------------------------------------------
-// Guard: never read these from a client component.
 export const serverEnv = {
+  envVar: ENV_VAR,
   mongoUri: process.env.MONGODB_URI ?? "",
-  appwriteApiKey: process.env.APPWRITE_API_KEY ?? "",
+  aws: {
+    bucket: process.env.AWS_S3_BUCKET ?? "",
+    region: process.env.AWS_REGION ?? "ap-south-1",
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID ?? "",
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY ?? "",
+  },
   resend: {
     apiKey: process.env.RESEND_API_KEY ?? "",
-    // Resend accepts "Name <email>". onboarding@resend.dev works without a
-    // verified domain (sends to the account owner's address in test mode).
-    from: process.env.EMAIL_FROM ?? "Tebha <onboarding@resend.dev>",
+    from: process.env.EMAIL_FROM ?? "Demo <onboarding@resend.dev>",
   },
   otpSecret: process.env.AUTH_OTP_SECRET ?? "dev-insecure-otp-secret-change-me",
-  // Signs customer session (access + refresh) JWTs.
   sessionSecret: process.env.SESSION_SECRET ?? "dev-insecure-session-secret-change-me",
   adminSessionSecret: process.env.ADMIN_SESSION_SECRET ?? "dev-insecure-admin-secret-change-me",
 };
 
-/** MongoDB is the database; when unset, reads fall back to fixtures. */
+/** MongoDB is enabled when MONGODB_URI is configured. In dev without URI, local disk store/fixtures are used. */
 export const mongoEnabled = bool(serverEnv.mongoUri);
-/** Appwrite Storage (image uploads) is available. */
-export const appwriteStorageEnabled = bool(serverEnv.appwriteApiKey, publicEnv.appwriteProjectId);
-export const emailEnabled = bool(serverEnv.resend.apiKey);
 
-/** True when the OTP flow should use the mock code (email not configured). */
-export const useMockOtp = !emailEnabled;
+/** In prod, S3 storage is enabled when AWS_S3_BUCKET is set. In dev, local disk (/public/uploads) is always enabled. */
+export const s3StorageEnabled = isProd && bool(serverEnv.aws.bucket);
+export const storageEnabled = isDev || s3StorageEnabled;
 
-/** Human-readable integration status, logged once at server boot. */
+export const emailEnabled = isProd ? bool(serverEnv.resend.apiKey) : bool(serverEnv.resend.apiKey);
+
+/** True when the OTP flow should use the mock code (in dev without Resend, or when email is unconfigured). */
+export const useMockOtp = isDev || !emailEnabled;
+
+/** Human-readable integration status. */
 export function integrationStatus() {
   return {
-    mongodb: mongoEnabled ? "live" : "fixtures",
-    appwriteStorage: appwriteStorageEnabled ? "live" : "disabled",
-    email: emailEnabled ? "live" : "mock",
+    env: ENV_VAR,
+    database: mongoEnabled ? "mongodb" : isDev ? "local-disk" : "fixtures",
+    storage: isDev ? "local-disk" : s3StorageEnabled ? "aws-s3" : "disabled",
+    email: emailEnabled && isProd ? "resend" : "mock",
     payments: "dummy",
   };
 }

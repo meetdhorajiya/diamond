@@ -1,24 +1,23 @@
 import { NextResponse } from "next/server";
 import sharp from "sharp";
-import { InputFile } from "node-appwrite/file";
 
 import { requireAdminApi } from "@/lib/admin/session";
-import { createStorageClient, fileUrl, ID } from "@/lib/appwrite/server";
-import { appwriteStorageEnabled } from "@/lib/env";
-import { BUCKETS, MAX_IMAGE_BYTES } from "@/lib/constants";
+import { uploadImageBuffer } from "@/lib/storage";
+import { storageEnabled } from "@/lib/env";
+import { MAX_IMAGE_BYTES } from "@/lib/constants";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const ALLOWED_MIME = ["image/jpeg", "image/png", "image/webp"];
 
-/** Accept one image, convert to WebP, upload to product-images bucket. */
+/** Accept one image, convert to WebP, and store locally (dev) or on AWS S3 (prod). */
 export async function POST(req: Request) {
   const session = await requireAdminApi();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (!appwriteStorageEnabled) {
+  if (!storageEnabled) {
     return NextResponse.json(
       { error: "Image storage is not configured on the server." },
       { status: 503 },
@@ -57,15 +56,8 @@ export async function POST(req: Request) {
       .webp({ quality: 82 })
       .toBuffer();
 
-    const { storage } = createStorageClient();
-    const fileId = ID.unique();
-    const created = await storage.createFile(
-      BUCKETS.productImages,
-      fileId,
-      InputFile.fromBuffer(webp, `${fileId}.webp`),
-    );
-
-    return NextResponse.json({ url: fileUrl(BUCKETS.productImages, created.$id) }, { status: 201 });
+    const url = await uploadImageBuffer(webp, "products");
+    return NextResponse.json({ url }, { status: 201 });
   } catch (err) {
     console.error("[admin/upload] failed", err);
     return NextResponse.json({ error: "Could not upload image" }, { status: 500 });

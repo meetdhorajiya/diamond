@@ -3,7 +3,7 @@ import "server-only";
 import crypto from "node:crypto";
 import { serverEnv } from "@/lib/env";
 
-export const OTP_COOKIE = "tebha_otp";
+export const OTP_COOKIE = "demo_otp";
 export const OTP_TTL_MS = 10 * 60 * 1000; // 10 minutes
 export const MAX_OTP_ATTEMPTS = 5;
 /** Minimum gap between OTP requests for one email, to curb spam. */

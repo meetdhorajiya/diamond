@@ -2,47 +2,46 @@
 @import "tw-animate-css";
 
 /*
-  Tebha design system - earthy, natural-fibre palette (cotton-linen aesthetic).
-  Tuned for an elder-first audience: high contrast (WCAG AA+), large type,
-  generous spacing. All colours are HSL tokens so shadcn/ui components inherit them.
+  Demo design system - Midnight Obsidian, Diamond White & Champagne Gold.
+  High-contrast luxury palette (WCAG AA+) with crisp facets and generous spacing.
 */
 
 :root {
-  --background: 40 33% 96%; /* warm cream #FAF6EF */
-  --foreground: 24 16% 15%; /* charcoal #2B2420 (~13:1 on cream) */
+  --background: 210 25% 98%; /* crisp diamond white #F8FAFC */
+  --foreground: 222 47% 11%; /* midnight obsidian #0F172A */
 
-  --card: 40 33% 98%;
-  --card-foreground: 24 16% 15%;
+  --card: 0 0% 100%;
+  --card-foreground: 222 47% 11%;
 
-  --popover: 40 33% 98%;
-  --popover-foreground: 24 16% 15%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 47% 11%;
 
-  --primary: 22 45% 42%; /* deep clay / terracotta #9C5B3B */
-  --primary-foreground: 40 33% 97%;
+  --primary: 222 47% 14%; /* deep obsidian #131C31 */
+  --primary-foreground: 210 40% 98%;
 
-  --secondary: 84 15% 42%; /* sage / olive #6B7A5A */
-  --secondary-foreground: 40 33% 97%;
+  --secondary: 215 22% 28%; /* deep slate #384457 */
+  --secondary-foreground: 210 40% 98%;
 
-  --muted: 40 20% 90%;
-  --muted-foreground: 24 10% 38%;
+  --muted: 214 24% 93%;
+  --muted-foreground: 215 16% 42%;
 
-  --accent: 84 15% 42%;
-  --accent-foreground: 40 33% 97%;
+  --accent: 39 48% 56%; /* champagne gold #C5A059 */
+  --accent-foreground: 222 47% 11%;
 
-  --gold: 38 55% 48%; /* muted gold - sale badges */
-  --gold-foreground: 24 16% 15%;
+  --gold: 39 48% 56%; /* champagne gold #C5A059 */
+  --gold-foreground: 222 47% 11%;
 
-  --destructive: 0 60% 45%;
-  --destructive-foreground: 40 33% 97%;
+  --destructive: 0 65% 46%;
+  --destructive-foreground: 0 0% 98%;
 
-  --success: 140 40% 34%;
-  --success-foreground: 40 33% 97%;
+  --success: 152 48% 34%;
+  --success-foreground: 0 0% 98%;
 
-  --border: 30 18% 84%;
-  --input: 30 18% 84%;
-  --ring: 22 45% 42%;
+  --border: 214 20% 88%;
+  --input: 214 20% 88%;
+  --ring: 39 48% 56%;
 
-  --radius: 0.75rem;
+  --radius: 0.625rem;
 
   /* Height of the fixed mobile bottom nav content (icon + label + padding). */
   --bottom-nav-h: 4rem;
@@ -99,8 +98,7 @@
     background: hsl(var(--background));
     color: hsl(var(--foreground));
     font-family: var(--font-sans);
-    /* Elder-first: larger base type */
-    font-size: 1.0625rem; /* 17px */
+    font-size: 1.0625rem;
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
   }
@@ -111,7 +109,7 @@
   h4 {
     font-family: var(--font-serif);
     line-height: 1.15;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
   }
 
   /* Accessible, visible focus for keyboard users */

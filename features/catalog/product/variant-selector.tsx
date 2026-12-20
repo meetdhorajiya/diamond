@@ -2,41 +2,6 @@
 
 import { cn } from "@/lib/utils";
 
-/** CSS colour hints for common fabric colour names → swatch backgrounds. */
-const COLOR_SWATCHES: Record<string, string> = {
-  ivory: "#f5f2e9",
-  white: "#ffffff",
-  black: "#1a1a1a",
-  terracotta: "#9c5b3b",
-  rust: "#b45309",
-  sage: "#8a9a7b",
-  green: "#4d7c4d",
-  olive: "#6b7040",
-  beige: "#e6d8c3",
-  tan: "#d2b48c",
-  brown: "#7b4a2b",
-  mustard: "#d4a017",
-  yellow: "#e3b505",
-  navy: "#2a3b5c",
-  blue: "#3b5b9c",
-  teal: "#2f7d7d",
-  pink: "#e6a8b8",
-  rose: "#c26b7a",
-  maroon: "#7b2d3b",
-  red: "#b23a3a",
-  grey: "#8a8a8a",
-  gray: "#8a8a8a",
-  charcoal: "#3a3a3a",
-  peach: "#f2c9a8",
-  lavender: "#b7a8d4",
-  purple: "#6b4a8a",
-  coral: "#e07a5f",
-};
-
-function swatchColor(name: string): string {
-  return COLOR_SWATCHES[name.trim().toLowerCase()] ?? "#cccccc";
-}
-
 export interface VariantSelectorProps {
   sizes: string[];
   colors: string[];
@@ -48,8 +13,9 @@ export interface VariantSelectorProps {
 }
 
 /**
- * Controlled size + colour pickers. Sizes render as labelled buttons, colours
- * as swatch buttons with an accessible name. Selection is owned by the parent.
+ * Controlled diamond specification pickers:
+ * - sizes  -> Carat Weight options (e.g. "0.50 ct", "1.00 ct")
+ * - colors -> Color & Clarity Grade options (e.g. "D - VVS1", "E - VVS2")
  */
 export function VariantSelector({
   sizes,
@@ -65,10 +31,10 @@ export function VariantSelector({
       {sizes.length > 0 && (
         <div>
           <div className="mb-2 flex items-baseline gap-2">
-            <span className="text-base font-medium">Size</span>
+            <span className="text-base font-medium">Carat Weight</span>
             {size && <span className="text-sm text-muted-foreground">Selected: {size}</span>}
           </div>
-          <div role="radiogroup" aria-label="Size" className="flex flex-wrap gap-2">
+          <div role="radiogroup" aria-label="Carat Weight" className="flex flex-wrap gap-2">
             {sizes.map((s) => (
               <button
                 key={s}
@@ -78,10 +44,10 @@ export function VariantSelector({
                 disabled={disabled}
                 onClick={() => onSizeChange(s)}
                 className={cn(
-                  "tap-target min-w-12 rounded-lg border-2 px-4 text-base font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+                  "tap-target min-w-14 rounded-lg border-2 px-4 text-sm font-medium tracking-wide transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
                   size === s
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-background text-foreground hover:border-primary",
+                    ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                    : "border-border bg-background text-foreground hover:border-gold hover:bg-gold/5",
                 )}
               >
                 {s}
@@ -94,10 +60,10 @@ export function VariantSelector({
       {colors.length > 0 && (
         <div>
           <div className="mb-2 flex items-baseline gap-2">
-            <span className="text-base font-medium">Colour</span>
+            <span className="text-base font-medium">Color &amp; Clarity Grade</span>
             {color && <span className="text-sm text-muted-foreground">Selected: {color}</span>}
           </div>
-          <div role="radiogroup" aria-label="Colour" className="flex flex-wrap gap-3">
+          <div role="radiogroup" aria-label="Color and Clarity Grade" className="flex flex-wrap gap-2">
             {colors.map((c) => (
               <button
                 key={c}
@@ -109,15 +75,13 @@ export function VariantSelector({
                 disabled={disabled}
                 onClick={() => onColorChange(c)}
                 className={cn(
-                  "tap-target flex size-12 items-center justify-center rounded-full border-2 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50",
-                  color === c ? "border-primary scale-105" : "border-border hover:scale-105",
+                  "tap-target rounded-lg border-2 px-3.5 text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+                  color === c
+                    ? "border-gold bg-gold/15 text-foreground shadow-sm"
+                    : "border-border bg-background text-foreground hover:border-gold/70 hover:bg-muted/40",
                 )}
               >
-                <span
-                  className="size-8 rounded-full border border-black/10"
-                  style={{ backgroundColor: swatchColor(c) }}
-                  aria-hidden
-                />
+                {c}
               </button>
             ))}
           </div>

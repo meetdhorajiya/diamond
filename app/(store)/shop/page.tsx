@@ -8,7 +8,7 @@ import { InstantSearch } from "@/features/catalog/instant-search";
 export const metadata: Metadata = {
   title: "Shop",
   description:
-    "Browse and search Tebha's cotton-linen womenswear to find your everyday favourites.",
+    "Browse and filter Demo's GIA and IGI certified loose natural diamonds by shape, carat, color, and clarity.",
   alternates: { canonical: "/shop" },
 };
 
@@ -34,16 +34,16 @@ export default async function ShopPage({
   return (
     <div className="container-page py-8 md:py-10">
       <div className="mb-6">
-        <h1 className="text-2xl font-semibold md:text-3xl">Shop</h1>
+        <h1 className="text-2xl font-semibold md:text-3xl">Diamond Vault</h1>
         <p className="mt-1 text-base text-muted-foreground">
-          Soft, breathable cotton-linen pieces for every day.
+          GIA &amp; IGI certified loose natural diamonds, precision graded for brilliance.
         </p>
       </div>
 
       {/* On-page search */}
       <Suspense fallback={<Skeleton className="h-12 w-full max-w-xl rounded-lg" />}>
         <div className="mb-6 max-w-xl">
-          <InstantSearch basePath="/shop" placeholder="Search Tebha products…" />
+          <InstantSearch basePath="/shop" placeholder="Search by shape, carat, clarity, or certificate..." />
         </div>
       </Suspense>
 

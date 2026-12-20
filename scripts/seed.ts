@@ -1,8 +1,8 @@
 /**
- * Tebha - demo data seeder.
+ * Demo - demo data seeder.
  *
  * Idempotent. Seeds categories, ~12 products, banners, all CMS pages and a demo
- * admin (admin@tebha.in / admin123) into MongoDB. Reuses the same fixtures the
+ * admin (admin@demo.in / admin123) into MongoDB. Reuses the same fixtures the
  * UI falls back to, so seeded data matches the offline experience exactly.
  *
  * Run with:  npm run seed   (i.e. `tsx scripts/seed.ts`)  - after `npm run setup`.
@@ -28,7 +28,7 @@ import {
 import { cmsFixtures } from "@/lib/data/cms-fixtures";
 import type { AppwriteDoc } from "@/types";
 
-const ADMIN_EMAIL = "admin@tebha.in";
+const ADMIN_EMAIL = "admin@demo.in";
 const ADMIN_PASSWORD = "admin123";
 
 if (!process.env.MONGODB_URI || process.env.MONGODB_URI.trim().length === 0) {
@@ -50,7 +50,7 @@ function stripSystem<T extends AppwriteDoc>(doc: T): Omit<T, keyof AppwriteDoc> 
 }
 
 async function seed(): Promise<void> {
-  console.log(`\nTebha - seeding demo data`);
+  console.log(`\nDemo - seeding diamond catalog data`);
   await dbConnect();
 
   console.log(`\nCategories (${categoryFixtures.length})`);
@@ -103,7 +103,7 @@ async function seed(): Promise<void> {
     await AdminUserModel.create({
       email: ADMIN_EMAIL,
       passwordHash,
-      name: "Tebha Admin",
+      name: "Demo Admin",
       role: "admin",
     });
     console.log(`  + ${ADMIN_EMAIL} (password: ${ADMIN_PASSWORD})`);

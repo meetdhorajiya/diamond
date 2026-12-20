@@ -6,9 +6,9 @@ import { getCategories } from "@/services/catalog";
 import { Section, SectionHeading } from "@/components/layout/section";
 
 export const metadata: Metadata = {
-  title: "Categories",
+  title: "Diamond Shapes",
   description:
-    "Explore Tebha's collections: shop cotton-linen womenswear by category, from everyday kurtas to breezy co-ords.",
+    "Explore Demo's certified loose diamonds by shape: Round Brilliant, Oval, Princess, Emerald, Cushion, and Pear.",
   alternates: { canonical: "/categories" },
 };
 
@@ -21,8 +21,8 @@ export default async function CategoriesPage() {
   return (
     <Section>
       <SectionHeading
-        title="Shop by Category"
-        subtitle="Find your everyday favourites across our collections"
+        title="Shop by Diamond Shape"
+        subtitle="Explore GIA & IGI certified loose diamonds by cut and silhouette"
       />
 
       {categories.length === 0 ? (

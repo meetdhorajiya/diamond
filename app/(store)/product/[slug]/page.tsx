@@ -141,14 +141,18 @@ export default async function ProductPage({ params }: PageProps) {
 
             <Price price={product.price} discountPrice={product.discountPrice} size="lg" />
 
-            <dl className="flex flex-wrap gap-x-8 gap-y-1 text-base">
-              <div className="flex gap-2">
-                <dt className="text-muted-foreground">Fabric</dt>
-                <dd className="font-medium">{product.fabric}</dd>
+            <dl className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-muted/30 p-4 text-sm sm:grid-cols-2">
+              <div className="flex flex-col gap-0.5">
+                <dt className="text-xs uppercase tracking-wider text-muted-foreground">
+                  Certification &amp; Cut
+                </dt>
+                <dd className="font-semibold text-foreground">{product.fabric}</dd>
               </div>
-              <div className="flex gap-2">
-                <dt className="text-muted-foreground">SKU</dt>
-                <dd className="font-medium">{product.sku}</dd>
+              <div className="flex flex-col gap-0.5">
+                <dt className="text-xs uppercase tracking-wider text-muted-foreground">
+                  Vault ID / SKU
+                </dt>
+                <dd className="font-semibold text-foreground">{product.sku}</dd>
               </div>
             </dl>
 
@@ -168,7 +172,7 @@ export default async function ProductPage({ params }: PageProps) {
         {product.description && (
           <section className="mt-12 max-w-3xl" aria-labelledby="description-heading">
             <h2 id="description-heading" className="text-2xl font-semibold">
-              Product Details
+              Gemological Dossier &amp; Details
             </h2>
             <div className="mt-4 space-y-3 text-lg leading-relaxed text-foreground">
               {product.description.split("\n").map((para, i) =>

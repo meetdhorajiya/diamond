@@ -1,4 +1,4 @@
-import { Leaf, Truck, RefreshCcw, ShieldCheck } from "lucide-react";
+import { Gem, Sparkles, RefreshCcw, ShieldCheck } from "lucide-react";
 import { HeroSlider } from "@/features/catalog/hero-slider";
 import { CategoryStrip } from "@/features/catalog/category-strip";
 import { ProductGrid } from "@/components/product/product-grid";
@@ -19,10 +19,10 @@ import { reviewFixtures } from "@/lib/data/fixtures";
 export const revalidate = 300;
 
 const USPS = [
-  { icon: Leaf, title: "Natural Fabrics", text: "Breathable cotton-linen" },
-  { icon: Truck, title: "Fast Delivery", text: "Across India" },
-  { icon: RefreshCcw, title: "Easy Returns", text: "Hassle-free" },
-  { icon: ShieldCheck, title: "Secure Payments", text: "100% protected" },
+  { icon: Gem, title: "GIA & IGI Certified", text: "Verified 4Cs dossiers" },
+  { icon: ShieldCheck, title: "Insured Vault Delivery", text: "Tamper-evident courier" },
+  { icon: Sparkles, title: "Conflict-Free Origin", text: "Ethically sourced stones" },
+  { icon: RefreshCcw, title: "7-Day Inspection", text: "Hassle-free returns" },
 ];
 
 export default async function HomePage() {
@@ -58,21 +58,21 @@ export default async function HomePage() {
       </div>
 
       <Section>
-        <SectionHeading title="Shop by Category" subtitle="Find your everyday favourites" href="/categories" />
+        <SectionHeading title="Shop by Diamond Shape" subtitle="Explore GIA & IGI certified cuts" href="/categories" />
         <CategoryStrip categories={categories} />
       </Section>
 
       {trending.length > 0 && (
         <Section className="pt-0">
-          <SectionHeading title="Trending Now" subtitle="What everyone's loving" href="/shop?trending=1" />
+          <SectionHeading title="Trending Solitaires" subtitle="Most sought-after stones this week" href="/shop?trending=1" />
           <ProductGrid products={trending} priorityCount={4} />
         </Section>
       )}
 
       {featured.length > 0 && (
-        <div className="bg-secondary/5">
+        <div className="bg-muted/40">
           <Section>
-            <SectionHeading title="Featured Collection" subtitle="Curated for the season" href="/shop" />
+            <SectionHeading title="Curator's Vault" subtitle="Rare color and clarity selections" href="/shop" />
             <ProductGrid products={featured} />
           </Section>
         </div>
@@ -80,15 +80,15 @@ export default async function HomePage() {
 
       {bestSellers.length > 0 && (
         <Section>
-          <SectionHeading title="Best Sellers" subtitle="Tried, tested & loved" href="/shop?sort=popularity" />
+          <SectionHeading title="Signature Stones" subtitle="Collector favorites with verified dossiers" href="/shop?sort=popularity" />
           <ProductGrid products={bestSellers} />
         </Section>
       )}
 
       {/* Reviews */}
-      <div className="bg-secondary/5">
+      <div className="bg-muted/40">
         <Section>
-          <SectionHeading title="What Our Customers Say" />
+          <SectionHeading title="Collector Reviews" />
           <div className="grid gap-4 md:grid-cols-3">
             {reviews.map((r) => (
               <Card key={r.$id}>

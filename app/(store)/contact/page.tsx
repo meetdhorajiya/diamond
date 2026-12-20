@@ -8,11 +8,11 @@ import { BRAND } from "@/lib/constants";
 
 export const metadata: Metadata = {
   title: "Contact Us",
-  description: `Get in touch with the Tebha team. Email us at ${BRAND.supportEmail} or reach out on Instagram, and we're happy to help.`,
+  description: `Get in touch with the Demo gemology team. Email us at ${BRAND.supportEmail} or reach out on Instagram for certified diamond guidance.`,
   alternates: { canonical: "/contact" },
   openGraph: {
     title: `Contact Us - ${BRAND.name}`,
-    description: `Get in touch with the Tebha team. Email us at ${BRAND.supportEmail} or reach out on Instagram.`,
+    description: `Get in touch with the Demo gemology team. Email us at ${BRAND.supportEmail} or reach out on Instagram.`,
     url: `${BRAND.url}/contact`,
     type: "website",
   },

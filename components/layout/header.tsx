@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Menu, Search, ShoppingBag, User, X } from "lucide-react";
+import { Gem, Menu, Search, ShoppingBag, User, X } from "lucide-react";
 import { BRAND } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -22,8 +22,8 @@ import { useAuthModal } from "@/features/auth/auth-modal-context";
 
 const NAV_LINKS = [
   { href: "/", label: "Home" },
-  { href: "/shop", label: "Shop" },
-  { href: "/categories", label: "Categories" },
+  { href: "/shop", label: "Diamond Vault" },
+  { href: "/categories", label: "Shapes" },
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
 ];
@@ -91,12 +91,17 @@ export function Header() {
         </div>
 
         {/* Logo */}
-        <Link href="/" className="flex flex-col leading-none" aria-label={`${BRAND.name} home`}>
-          <span className="font-serif text-2xl font-semibold tracking-tight text-primary md:text-3xl">
-            {BRAND.name}
+        <Link href="/" className="group flex items-center gap-2.5 leading-none" aria-label={`${BRAND.name} home`}>
+          <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-gold shadow-sm transition-transform duration-300 group-hover:scale-105">
+            <Gem className="size-5" aria-hidden="true" />
           </span>
-          <span className="text-[0.65rem] uppercase tracking-[0.25em] text-muted-foreground">
-            {BRAND.tagline}
+          <span className="flex flex-col">
+            <span className="font-serif text-2xl font-semibold tracking-tight text-primary md:text-3xl">
+              {BRAND.name}
+            </span>
+            <span className="text-[0.62rem] uppercase tracking-[0.22em] text-muted-foreground">
+              {BRAND.tagline}
+            </span>
           </span>
         </Link>
 
@@ -107,8 +112,10 @@ export function Header() {
               key={link.href}
               href={link.href}
               className={cn(
-                "rounded-lg px-4 py-2 text-base font-medium transition-colors hover:text-primary",
-                pathname === link.href ? "text-primary" : "text-foreground",
+                "relative rounded-lg px-4 py-2 text-base font-medium transition-colors hover:text-primary",
+                pathname === link.href
+                  ? "text-primary after:absolute after:inset-x-4 after:bottom-0.5 after:h-0.5 after:rounded-full after:bg-gold"
+                  : "text-foreground/80",
               )}
             >
               {link.label}
@@ -152,7 +159,7 @@ export function Header() {
             <Search className="size-5 text-muted-foreground" />
             <Input
               autoFocus
-              placeholder="Search for kurtas, dresses, fabrics…"
+              placeholder="Search by shape, carat, clarity, or GIA/IGI..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               className="border-0 bg-transparent shadow-none focus-visible:ring-0"

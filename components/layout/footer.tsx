@@ -4,10 +4,10 @@ import { BRAND } from "@/lib/constants";
 import { InstagramIcon } from "@/components/icons/social";
 
 const SHOP_LINKS = [
-  { href: "/shop", label: "Shop All" },
-  { href: "/categories", label: "Categories" },
-  { href: "/shop?sort=popularity", label: "Best Sellers" },
-  { href: "/shop?trending=1", label: "Trending" },
+  { href: "/shop", label: "Diamond Vault" },
+  { href: "/categories", label: "Diamond Shapes" },
+  { href: "/shop?sort=popularity", label: "Signature Stones" },
+  { href: "/shop?trending=1", label: "Trending Solitaires" },
 ];
 
 const COMPANY_LINKS = [
@@ -63,7 +63,7 @@ export function Footer() {
             © {year} {BRAND.name} · Developed by{" "}
             <span className="font-medium text-foreground">{BRAND.developer}</span>
           </p>
-          <p>Made with care in India {BRAND.tagline}</p>
+          <p>Insured vault delivery across India · {BRAND.tagline}</p>
         </div>
       </div>
     </footer>

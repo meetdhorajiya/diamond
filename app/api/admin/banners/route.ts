@@ -12,7 +12,7 @@ import type { Banner } from "@/types";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export const bannerBodySchema = z.object({
+const bannerBodySchema = z.object({
   image: z.string().trim().min(1, "An image is required"),
   title: z.string().trim().min(1, "Title is required").max(120),
   subtitle: z.string().trim().max(200).optional().or(z.literal("")),

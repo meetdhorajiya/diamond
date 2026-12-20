@@ -22,18 +22,18 @@ export function Newsletter() {
     setSubmitting(true);
     // Newsletter storage is a later integration; acknowledge the subscription now.
     setTimeout(() => {
-      toast.success("Thank you for subscribing to Tebha!");
+      toast.success("Thank you for subscribing to Demo!");
       setEmail("");
       setSubmitting(false);
     }, 400);
   };
 
   return (
-    <div className="rounded-2xl bg-secondary/10 px-6 py-10 text-center md:px-12">
-      <Mail className="mx-auto mb-3 size-8 text-primary" />
-      <h2 className="text-2xl font-semibold md:text-3xl">Join the {BRAND.name} family</h2>
+    <div className="rounded-2xl border border-border/70 bg-card px-6 py-10 text-center shadow-sm md:px-12">
+      <Mail className="mx-auto mb-3 size-8 text-gold" />
+      <h2 className="text-2xl font-semibold md:text-3xl">Join the {BRAND.name} Vault</h2>
       <p className="mx-auto mt-2 max-w-md text-base text-muted-foreground">
-        Be first to know about new arrivals, offers, and the stories behind our fabrics.
+        Receive early access to newly certified GIA and IGI loose diamonds and private acquisitions.
       </p>
       <form
         onSubmit={onSubmit}

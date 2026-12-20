@@ -1,7 +1,7 @@
 import { BRAND } from "@/lib/constants";
 
 /**
- * Emits schema.org Organization structured data (JSON-LD) for Tebha.
+ * Emits schema.org Organization structured data (JSON-LD) for Demo.
  * Server-safe. Not wired into the root layout by design - include it on the
  * home page (e.g. render <OrgJsonLd /> once in app/(store)/page.tsx) so the
  * Organization appears once, on the site's canonical entry point.

@@ -77,7 +77,7 @@ export default function AdminLoginPage() {
                 type="email"
                 autoComplete="username"
                 autoFocus
-                placeholder="admin@tebha.in"
+                placeholder="admin@demo.in"
                 aria-invalid={!!errors.email}
                 aria-describedby={errors.email ? "email-error" : undefined}
                 {...register("email")}

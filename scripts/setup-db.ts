@@ -1,20 +1,15 @@
 /**
- * Tebha - database + storage setup.
+ * Demo - database + storage setup.
  *
- * Idempotent setup script for the MongoDB-backed app:
- *   1. Connects to MongoDB (Mongoose).
- *   2. Ensures every collection's indexes match the Mongoose schemas via
- *      `Model.syncIndexes()` (creates missing, drops stale).
- *   3. Idempotently creates the two Appwrite Storage buckets used for images
- *      (Appwrite is kept ONLY for Storage now).
+ * Idempotent setup script:
+ *   1. Connects to MongoDB (Mongoose) when MONGODB_URI is set and syncs indexes.
+ *   2. Ensures local upload directory exists in dev mode.
  *
- * Run with:  npm run setup   (i.e. `tsx scripts/setup-db.ts`)  - then `npm run seed`.
- *
- * `dotenv/config` is imported FIRST so process.env is populated before any module
- * (e.g. @/lib/env, @/lib/mongodb) reads it at load time.
+ * Run with: npm run setup
  */
 import "dotenv/config";
-import { Storage, Permission, Role, Compression } from "node-appwrite";
+import fs from "node:fs/promises";
+import path from "node:path";
 import { dbConnect } from "@/lib/mongodb";
 import {
   UserModel,
@@ -28,18 +23,7 @@ import {
   AdminUserModel,
   type Mdl,
 } from "@/models";
-import { createStorageClient } from "@/lib/appwrite/server";
-import { appwriteStorageEnabled } from "@/lib/env";
-import { BUCKETS, MAX_IMAGE_BYTES } from "@/lib/constants";
-
-if (!process.env.MONGODB_URI || process.env.MONGODB_URI.trim().length === 0) {
-  console.error(
-    "\n✖ Missing MONGODB_URI.\n" +
-      "  Set MONGODB_URI in your .env file (your MongoDB Atlas connection string).\n" +
-      "  Copy .env.example to .env and fill in real values, then re-run `npm run setup`.\n",
-  );
-  process.exit(1);
-}
+import { isDev, mongoEnabled, s3StorageEnabled, serverEnv } from "@/lib/env";
 
 const models: [string, Mdl][] = [
   ["users", UserModel],
@@ -53,81 +37,38 @@ const models: [string, Mdl][] = [
   ["admin_users", AdminUserModel],
 ];
 
-const imageExts = ["jpg", "jpeg", "png", "webp", "gif", "avif"];
-const imagePerms = [
-  Permission.read(Role.any()),
-  Permission.create(Role.label("admin")),
-  Permission.update(Role.label("admin")),
-  Permission.delete(Role.label("admin")),
-];
-
-/**
- * Idempotently ensure a bucket exists. We check first and only create when
- * missing - Appwrite validates the plan's bucket quota BEFORE it detects a
- * duplicate id, so a blind createBucket on an existing bucket fails with a
- * "limit reached" error on capped plans. Checking first also lets several
- * logical buckets share one id (see BUCKETS) without a redundant create.
- */
-async function ensureBucket(storage: Storage, bucketId: string, name: string): Promise<void> {
-  try {
-    await storage.getBucket({ bucketId });
-    console.log(`  = bucket: ${bucketId} (exists)`);
-    return;
-  } catch (err) {
-    const code = (err as { code?: number }).code;
-    const type = (err as { type?: string }).type ?? "";
-    const missing = code === 404 || type.includes("not_found");
-    if (!missing) throw err;
-  }
-
-  await storage.createBucket({
-    bucketId,
-    name,
-    permissions: imagePerms,
-    fileSecurity: false,
-    enabled: true,
-    maximumFileSize: MAX_IMAGE_BYTES,
-    allowedFileExtensions: imageExts,
-    compression: Compression.None,
-    encryption: false,
-    antivirus: true,
-  });
-  console.log(`  + bucket: ${bucketId}`);
-}
-
 async function setup(): Promise<void> {
-  console.log(`\nTebha - database setup`);
+  console.log(`\nDemo - setup (ENV_VAR=${serverEnv.envVar})`);
 
-  // MongoDB indexes ---------------------------------------------------------
-  console.log("\nMongoDB");
-  await dbConnect();
-  console.log("  = connected");
-  console.log("\nSyncing indexes");
-  for (const [collection, mdl] of models) {
-    await mdl.syncIndexes();
-    console.log(`  + ${collection}`);
-  }
-
-  // Appwrite Storage buckets ------------------------------------------------
-  console.log("\nStorage buckets");
-  if (appwriteStorageEnabled) {
-    const { storage } = createStorageClient();
-    await ensureBucket(storage, BUCKETS.productImages, "Product Images");
-    await ensureBucket(storage, BUCKETS.bannerImages, "Banner Images");
+  if (mongoEnabled) {
+    console.log("\nMongoDB");
+    await dbConnect();
+    console.log("  = connected");
+    console.log("\nSyncing indexes");
+    for (const [collection, mdl] of models) {
+      await mdl.syncIndexes();
+      console.log(`  + ${collection}`);
+    }
   } else {
-    console.log(
-      "  ! skipped - Appwrite Storage not configured " +
-        "(set NEXT_PUBLIC_APPWRITE_PROJECT_ID and APPWRITE_API_KEY to create buckets).",
-    );
+    console.log("\nMongoDB: skipped (MONGODB_URI not set; using local disk store in dev)");
   }
 
-  console.log("\n✔ Setup complete.");
-  console.log("  Indexes synced for 9 collections.");
-  console.log("  Next: run `npm run seed` to load demo data.\n");
+  console.log("\nStorage");
+  if (isDev) {
+    const uploadDir = path.join(process.cwd(), "public", "uploads");
+    await fs.mkdir(uploadDir, { recursive: true });
+    console.log(`  + local upload dir ready: ${uploadDir}`);
+  } else if (s3StorageEnabled) {
+    console.log(`  = AWS S3 bucket configured: ${serverEnv.aws.bucket} (${serverEnv.aws.region})`);
+  } else {
+    console.log("  ! skipped - AWS_S3_BUCKET not configured for prod");
+  }
+
+  console.log("\nSetup complete.");
   process.exit(0);
 }
 
 setup().catch((err) => {
-  console.error("\n✖ Setup failed:", (err as Error).message);
+  console.error("\nSetup failed:", (err as Error).message);
   process.exit(1);
 });
