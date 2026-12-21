@@ -26,7 +26,7 @@ export const metadata: Metadata = {
   description: BRAND.description,
   applicationName: BRAND.name,
   keywords: [
-    "Demo",
+    "Eva",
     "loose diamonds",
     "GIA certified diamonds",
     "IGI certified diamonds",

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Loader2, Mail, ShieldCheck } from "lucide-react";
+import { Loader2, Lock } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -13,9 +13,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useOtp } from "@/features/auth/use-otp";
+// Temporarily commented out while using password login for client@eva.com
+// import { useOtp } from "@/features/auth/use-otp";
 import { useSession } from "@/features/auth/session-context";
-import { publicEnv } from "@/lib/env";
 
 interface AuthModalProps {
   open: boolean;
@@ -26,161 +26,133 @@ interface AuthModalProps {
 export function AuthModal({ open, onOpenChange, onSuccess }: AuthModalProps) {
   const { refresh } = useSession();
   const [emailInput, setEmailInput] = React.useState("");
-  const [otpInput, setOtpInput] = React.useState("");
+  const [passwordInput, setPasswordInput] = React.useState("");
+  const [loading, setLoading] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
 
-  const handleAuthenticated = React.useCallback(async () => {
-    await refresh();
-    await onSuccess?.();
-    onOpenChange(false);
-  }, [refresh, onSuccess, onOpenChange]);
-
-  const { stage, email, mock, mockCode, loading, error, sendOtp, verifyOtp, reset } =
-    useOtp(handleAuthenticated);
+  // Temporarily commented out while using password login
+  // const { stage, email, mock, mockCode, loading, error, sendOtp, verifyOtp, reset } =
+  //   useOtp(handleAuthenticated);
 
   React.useEffect(() => {
     if (!open) {
-      reset();
       setEmailInput("");
-      setOtpInput("");
+      setPasswordInput("");
+      setError(null);
+      setLoading(false);
     }
-  }, [open, reset]);
+  }, [open]);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: emailInput.trim().toLowerCase(),
+          password: passwordInput,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        throw new Error(data.error ?? "Login failed. Please try again.");
+      }
+      await refresh();
+      await onSuccess?.();
+      onOpenChange(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Login failed. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
           <div className="mx-auto mb-2 flex size-14 items-center justify-center rounded-full bg-primary/10 text-primary">
-            {stage === "email" ? <Mail className="size-7" /> : <ShieldCheck className="size-7" />}
+            <Lock className="size-7" />
           </div>
-          <DialogTitle className="text-center text-2xl">
-            {stage === "email" ? "Login or Sign up" : "Verify your email"}
-          </DialogTitle>
+          <DialogTitle className="text-center text-2xl">Sign in</DialogTitle>
           <DialogDescription className="text-center">
-            {stage === "email"
-              ? "We'll email you a one-time code to sign in."
-              : `Enter the 6-digit code sent to ${email}.`}
+            Sign in with your email and password.
           </DialogDescription>
         </DialogHeader>
 
-        {stage === "email" ? (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void sendOtp(emailInput);
-            }}
-            className="space-y-4"
-          >
-            <div className="space-y-2">
-              <Label htmlFor="auth-email">Email address</Label>
-              <Input
-                id="auth-email"
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                placeholder="you@example.com"
-                value={emailInput}
-                onChange={(e) => setEmailInput(e.target.value)}
-                required
-              />
-            </div>
-            {error && <p className="text-base text-destructive">{error}</p>}
-            <Button type="submit" size="lg" className="w-full" disabled={loading}>
-              {loading && <Loader2 className="animate-spin" />} Send code
-            </Button>
-            {publicEnv.envVar === "dev" && (
-              <div className="rounded-md border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
-                <p className="mb-1.5 font-medium text-foreground">Dev demo account</p>
-                <button
-                  type="button"
-                  onClick={() => setEmailInput("user@demo.com")}
-                  className="rounded border border-border bg-background px-2 py-1 hover:border-primary hover:text-foreground"
-                >
-                  user@demo.com (OTP: 123456)
-                </button>
-              </div>
-            )}
-            <p className="text-center text-sm text-muted-foreground">
-              By continuing, you agree to our{" "}
-              <Link
-                href="/terms"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-primary underline-offset-4 hover:underline"
-              >
-                Terms
-              </Link>
-              ,{" "}
-              <Link
-                href="/privacy-policy"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-primary underline-offset-4 hover:underline"
-              >
-                Privacy Policy
-              </Link>
-              ,{" "}
-              <Link
-                href="/refund-policy"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-primary underline-offset-4 hover:underline"
-              >
-                Refund Policy
-              </Link>
-              , and{" "}
-              <Link
-                href="/shipping-policy"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-primary underline-offset-4 hover:underline"
-              >
-                Shipping Policy
-              </Link>
-              .
-            </p>
-          </form>
-        ) : (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void verifyOtp(otpInput);
-            }}
-            className="space-y-4"
-          >
-            <div className="space-y-2">
-              <Label htmlFor="auth-otp">One-time code</Label>
-              <Input
-                id="auth-otp"
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                placeholder="6-digit code"
-                value={otpInput}
-                onChange={(e) => setOtpInput(e.target.value)}
-                maxLength={6}
-                className="text-center text-2xl tracking-[0.5em]"
-                required
-              />
-              {mock && (
-                <p className="text-sm text-muted-foreground">
-                  Dev mode: use code{" "}
-                  <span className="font-semibold">{mockCode ?? "000000"}</span>.
-                </p>
-              )}
-            </div>
-            {error && <p className="text-base text-destructive">{error}</p>}
-            <Button type="submit" size="lg" className="w-full" disabled={loading}>
-              {loading && <Loader2 className="animate-spin" />} Verify & continue
-            </Button>
-            <button
-              type="button"
-              onClick={() => void sendOtp(email)}
-              className="w-full text-center text-base text-primary underline-offset-4 hover:underline"
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="auth-email">Email address</Label>
+            <Input
+              id="auth-email"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              placeholder="client@eva.com"
+              value={emailInput}
+              onChange={(e) => setEmailInput(e.target.value)}
+              required
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="auth-password">Password</Label>
+            <Input
+              id="auth-password"
+              type="password"
+              autoComplete="current-password"
+              placeholder="••••••••"
+              value={passwordInput}
+              onChange={(e) => setPasswordInput(e.target.value)}
+              required
+            />
+          </div>
+          {error && <p className="text-base text-destructive">{error}</p>}
+          <Button type="submit" size="lg" className="w-full" disabled={loading}>
+            {loading && <Loader2 className="animate-spin" />} Sign in
+          </Button>
+          <p className="text-center text-sm text-muted-foreground">
+            By continuing, you agree to our{" "}
+            <Link
+              href="/terms"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary underline-offset-4 hover:underline"
             >
-              Resend code
-            </button>
-          </form>
-        )}
+              Terms
+            </Link>
+            ,{" "}
+            <Link
+              href="/privacy-policy"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary underline-offset-4 hover:underline"
+            >
+              Privacy Policy
+            </Link>
+            ,{" "}
+            <Link
+              href="/refund-policy"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary underline-offset-4 hover:underline"
+            >
+              Refund Policy
+            </Link>
+            , and{" "}
+            <Link
+              href="/shipping-policy"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary underline-offset-4 hover:underline"
+            >
+              Shipping Policy
+            </Link>
+            .
+          </p>
+        </form>
       </DialogContent>
     </Dialog>
   );

@@ -3,8 +3,7 @@ import { NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/admin/session";
 import { dbConnect } from "@/lib/mongodb";
 import { CategoryModel, ProductModel, toDTO, toDTOs } from "@/models";
-import { isDev, mongoEnabled } from "@/lib/env";
-import { createDevProduct, getDevProducts } from "@/lib/dev-store";
+import { mongoEnabled } from "@/lib/env";
 import { productSchema } from "@/lib/validations";
 import { slugify } from "@/lib/utils";
 import { revalidateProduct } from "@/lib/revalidate";
@@ -20,13 +19,8 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  if (!mongoEnabled && !isDev) {
-    return NextResponse.json({ error: "Database is not configured" }, { status: 503 });
-  }
-
   if (!mongoEnabled) {
-    const products = await getDevProducts({ includeAllStatuses: true });
-    return NextResponse.json({ products });
+    return NextResponse.json({ error: "Database is not configured" }, { status: 503 });
   }
 
   try {
@@ -46,7 +40,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  if (!mongoEnabled && !isDev) {
+  if (!mongoEnabled) {
     return NextResponse.json({ error: "Database is not configured" }, { status: 503 });
   }
 
@@ -70,12 +64,6 @@ export async function POST(req: Request) {
     : [];
 
   try {
-    if (!mongoEnabled) {
-      const product = await createDevProduct(data, images);
-      revalidateProduct(product.slug);
-      return NextResponse.json({ product }, { status: 201 });
-    }
-
     await dbConnect();
 
     // Resolve the category slug so catalog filters keep working.

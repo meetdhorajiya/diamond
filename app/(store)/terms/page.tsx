@@ -6,12 +6,12 @@ import { BRAND } from "@/lib/constants";
 export const metadata: Metadata = {
   title: "Terms & Conditions",
   description:
-    "The terms and conditions that govern your use of the Demo website and your diamond acquisitions.",
+    "The terms and conditions that govern your use of the Eva website and your diamond acquisitions.",
   alternates: { canonical: "/terms" },
   openGraph: {
     title: `Terms & Conditions - ${BRAND.name}`,
     description:
-      "The terms and conditions that govern your use of the Demo website and your diamond acquisitions.",
+      "The terms and conditions that govern your use of the Eva website and your diamond acquisitions.",
     url: `${BRAND.url}/terms`,
     type: "website",
   },

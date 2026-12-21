@@ -3,36 +3,19 @@ import "server-only";
 import crypto from "node:crypto";
 import { MOCK_OTP_CODE, serverEnv } from "@/lib/env";
 
-export const OTP_COOKIE = "demo_otp";
+export const OTP_COOKIE = "eva_otp";
 export const OTP_TTL_MS = 10 * 60 * 1000; // 10 minutes
 export const MAX_OTP_ATTEMPTS = 5;
 /** Minimum gap between OTP requests for one email, to curb spam. */
 export const OTP_RESEND_COOLDOWN_MS = 30 * 1000;
 
-/** Predefined dev demo accounts and their fixed OTP codes. */
-export const DEV_DEMO_USERS = {
-  "admin@demo.com": {
-    otp: "654321",
-    role: "admin" as const,
-    id: "dev-admin",
-    name: "Demo Admin",
-  },
-  "user@demo.com": {
-    otp: "123456",
-    role: "customer" as const,
-    id: "dev-user",
-    name: "Demo Customer",
-  },
-} as const;
+/**
+ * Customer OTP login allowlist (until custom Resend domain is configured).
+ */
+export const ALLOWED_CUSTOMER_EMAILS = new Set(["evaexport.tech@gmail.com"]);
 
-export type DevDemoEmail = keyof typeof DEV_DEMO_USERS;
-
-export function getDevDemoUser(email: string) {
-  const normalized = email.trim().toLowerCase();
-  if (normalized in DEV_DEMO_USERS) {
-    return DEV_DEMO_USERS[normalized as DevDemoEmail];
-  }
-  return null;
+export function isAllowedCustomerEmail(email: string): boolean {
+  return ALLOWED_CUSTOMER_EMAILS.has(email.trim().toLowerCase());
 }
 
 export interface OtpPayload {
@@ -43,12 +26,9 @@ export interface OtpPayload {
   issued: number; // epoch ms of issue
 }
 
-/** Generate a 6-digit numeric code (or a fixed mock code in dev). */
-export function generateOtp(mock: boolean, email?: string): string {
-  if (mock) {
-    const demoUser = email ? getDevDemoUser(email) : null;
-    return demoUser ? demoUser.otp : MOCK_OTP_CODE;
-  }
+/** Generate a 6-digit numeric code (or the fixed mock code in dev). */
+export function generateOtp(mock: boolean): string {
+  if (mock) return MOCK_OTP_CODE;
   return crypto.randomInt(0, 1_000_000).toString().padStart(6, "0");
 }
 

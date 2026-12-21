@@ -9,7 +9,6 @@
     "lint": "eslint",
     "setup": "tsx --conditions=react-server scripts/setup-db.ts",
     "seed": "tsx --conditions=react-server scripts/seed.ts",
-    "dev:seed": "tsx --conditions=react-server scripts/dev-seed.ts",
     "create-admin": "tsx --conditions=react-server scripts/create-admin.ts",
     "format": "prettier --write ."
   },

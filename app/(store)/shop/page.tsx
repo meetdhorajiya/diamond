@@ -8,7 +8,7 @@ import { InstantSearch } from "@/features/catalog/instant-search";
 export const metadata: Metadata = {
   title: "Shop",
   description:
-    "Browse and filter Demo's GIA and IGI certified loose natural diamonds by shape, carat, color, and clarity.",
+    "Browse and filter Eva's GIA and IGI certified loose natural diamonds by shape, carat, color, and clarity.",
   alternates: { canonical: "/shop" },
 };
 

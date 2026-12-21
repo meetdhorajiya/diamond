@@ -2,8 +2,7 @@ import "server-only";
 
 import { dbConnect } from "@/lib/mongodb";
 import { ProductModel, CategoryModel, BannerModel, ReviewModel, toDTO, toDTOs } from "@/models";
-import { isDev, mongoEnabled } from "@/lib/env";
-import { getDevCategories, getDevProductBySlug, getDevProducts } from "@/lib/dev-store";
+import { mongoEnabled } from "@/lib/env";
 import {
   productFixtures,
   categoryFixtures,
@@ -48,7 +47,6 @@ function filterFixtures(filters: ProductFilters): Product[] {
 
 export async function getProducts(filters: ProductFilters = {}): Promise<Product[]> {
   if (!mongoEnabled) {
-    if (isDev) return getDevProducts(filters);
     const list = filterFixtures(filters);
     return filters.limit ? list.slice(0, filters.limit) : list;
   }
@@ -76,7 +74,6 @@ export async function getProducts(filters: ProductFilters = {}): Promise<Product
 
 export async function getProductBySlug(slug: string): Promise<Product | null> {
   if (!mongoEnabled) {
-    if (isDev) return getDevProductBySlug(slug);
     return productFixtures.find((p) => p.slug === slug) ?? null;
   }
   try {
@@ -95,10 +92,7 @@ export async function getRelatedProducts(product: Product, limit = 4): Promise<P
 }
 
 export async function getCategories(): Promise<Category[]> {
-  if (!mongoEnabled) {
-    if (isDev) return getDevCategories();
-    return [...categoryFixtures].sort((a, b) => a.order - b.order);
-  }
+  if (!mongoEnabled) return [...categoryFixtures].sort((a, b) => a.order - b.order);
   try {
     await dbConnect();
     const docs = await CategoryModel.find().sort({ order: 1 }).limit(50).lean();

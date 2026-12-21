@@ -65,7 +65,7 @@ export default async function AdminDashboardPage() {
         </div>
         <div className="flex items-center gap-2">
           {!stats.live && (
-            <Badge variant="muted">Demo data - Appwrite not configured</Badge>
+            <Badge variant="muted">Database not configured</Badge>
           )}
           <DashboardRefreshButton />
         </div>
@@ -172,7 +172,7 @@ export default async function AdminDashboardPage() {
 
       <Separator />
       <p className="text-center text-xs text-muted-foreground">
-        Demo Admin · figures reflect paid orders only
+        Eva Admin · figures reflect paid orders only
       </p>
     </div>
   );

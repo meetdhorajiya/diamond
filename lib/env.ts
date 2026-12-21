@@ -42,7 +42,7 @@ export const serverEnv = {
   },
   resend: {
     apiKey: process.env.RESEND_API_KEY ?? "",
-    from: nonEmpty(process.env.EMAIL_FROM, "Demo <onboarding@resend.dev>"),
+    from: nonEmpty(process.env.EMAIL_FROM, "Eva <onboarding@resend.dev>"),
   },
   otpSecret: nonEmpty(process.env.AUTH_OTP_SECRET, "dev-insecure-otp-secret-change-me"),
   sessionSecret: nonEmpty(process.env.SESSION_SECRET, "dev-insecure-session-secret-change-me"),

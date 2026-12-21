@@ -6,12 +6,12 @@ import { BRAND } from "@/lib/constants";
 export const metadata: Metadata = {
   title: "Refund & Return Policy",
   description:
-    "Demo's refund and return policy for certified loose diamonds: how to request a return and when you can expect your refund.",
+    "Eva's refund and return policy for certified loose diamonds: how to request a return and when you can expect your refund.",
   alternates: { canonical: "/refund-policy" },
   openGraph: {
     title: `Refund & Return Policy - ${BRAND.name}`,
     description:
-      "Demo's refund and return policy for certified loose diamonds: how to request a return and when you can expect your refund.",
+      "Eva's refund and return policy for certified loose diamonds: how to request a return and when you can expect your refund.",
     url: `${BRAND.url}/refund-policy`,
     type: "website",
   },

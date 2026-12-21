@@ -5,11 +5,11 @@ import { BRAND } from "@/lib/constants";
 
 export const metadata: Metadata = {
   title: "About Us",
-  description: `Learn the Demo story: GIA and IGI certified loose natural diamonds, ethically sourced and precision graded.`,
+  description: `Learn the Eva story: GIA and IGI certified loose natural diamonds, ethically sourced and precision graded.`,
   alternates: { canonical: "/about" },
   openGraph: {
     title: `About Us - ${BRAND.name}`,
-    description: `Learn the Demo story: GIA and IGI certified loose natural diamonds, ethically sourced and precision graded.`,
+    description: `Learn the Eva story: GIA and IGI certified loose natural diamonds, ethically sourced and precision graded.`,
     url: `${BRAND.url}/about`,
     type: "website",
   },
@@ -25,12 +25,12 @@ export default async function AboutPage() {
     <div className="container-page py-10 md:py-14">
       <header className="mb-8">
         <h1 className="text-3xl font-semibold md:text-4xl">
-          {page?.title ?? "About Demo"}
+          {page?.title ?? "About Eva"}
         </h1>
         <p className="mt-2 text-lg text-muted-foreground">{BRAND.tagline}</p>
       </header>
 
-      <section aria-label="About Demo">
+      <section aria-label="About Eva">
         {page ? (
           <Prose content={page.content} />
         ) : (

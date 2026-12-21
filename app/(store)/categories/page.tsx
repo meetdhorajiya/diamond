@@ -8,7 +8,7 @@ import { Section, SectionHeading } from "@/components/layout/section";
 export const metadata: Metadata = {
   title: "Diamond Shapes",
   description:
-    "Explore Demo's certified loose diamonds by shape: Round Brilliant, Oval, Princess, Emerald, Cushion, and Pear.",
+    "Explore Eva's certified loose diamonds by shape: Round Brilliant, Oval, Princess, Emerald, Cushion, and Pear.",
   alternates: { canonical: "/categories" },
 };
 

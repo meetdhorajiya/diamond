@@ -1,14 +1,14 @@
 /** Brand + app-wide constants. Single source of truth for copy and IDs. */
 
 export const BRAND = {
-  name: "Demo",
+  name: "Eva",
   tagline: "Certified Loose Diamonds",
-  legalName: "Demo",
+  legalName: "Eva",
   description:
-    "Demo: GIA and IGI certified loose natural diamonds, ethically sourced and precision graded for brilliance.",
-  instagram: "https://www.instagram.com/demo_diamonds",
-  supportEmail: "support@demo.in",
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://demo.in",
+    "Eva: GIA and IGI certified loose natural diamonds, ethically sourced and precision graded for brilliance.",
+  instagram: "https://www.instagram.com/eva_diamonds",
+  supportEmail: "evaexport.tech@gmail.com",
+  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://eva.in",
 } as const;
 
 export const MAX_PRODUCT_IMAGES = 5;
@@ -49,10 +49,10 @@ export const ORDER_TRACK_FLOW: OrderStatus[] = [
 export const PAYMENT_STATUSES = ["created", "paid", "failed", "refunded"] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
-export const SESSION_COOKIE = "demo_session"; // customer access JWT
-export const SESSION_REFRESH_COOKIE = "demo_refresh"; // customer refresh JWT
-export const ADMIN_SESSION_COOKIE = "demo_admin";
-export const GUEST_CART_KEY = "demo_guest_cart";
+export const SESSION_COOKIE = "eva_session"; // customer access JWT
+export const SESSION_REFRESH_COOKIE = "eva_refresh"; // customer refresh JWT
+export const ADMIN_SESSION_COOKIE = "eva_admin";
+export const GUEST_CART_KEY = "eva_guest_cart";
 
 /** Singleton key for the global site-settings document. */
 export const SITE_SETTINGS_KEY = "site";
@@ -62,4 +62,4 @@ export const SITE_SETTINGS_KEY = "site";
  * Editable per-incident from the admin panel; this is the fallback.
  */
 export const DEFAULT_MAINTENANCE_MESSAGE =
-  "Demo is currently undergoing scheduled vault maintenance. Please check back shortly.";
+  "Eva is currently undergoing scheduled vault maintenance. Please check back shortly.";

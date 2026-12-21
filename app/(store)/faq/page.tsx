@@ -10,12 +10,12 @@ import { BRAND } from "@/lib/constants";
 export const metadata: Metadata = {
   title: "Frequently Asked Questions",
   description:
-    "Answers to common questions about Demo: GIA & IGI certification, insured vault delivery, returns, payments, and order tracking.",
+    "Answers to common questions about Eva: GIA & IGI certification, insured vault delivery, returns, payments, and order tracking.",
   alternates: { canonical: "/faq" },
   openGraph: {
     title: `FAQ - ${BRAND.name}`,
     description:
-      "Answers to common questions about Demo: GIA & IGI certification, insured vault delivery, returns, payments, and order tracking.",
+      "Answers to common questions about Eva: GIA & IGI certification, insured vault delivery, returns, payments, and order tracking.",
     url: `${BRAND.url}/faq`,
     type: "website",
   },
@@ -60,7 +60,7 @@ const FAQS: Faq[] = [
       "Once you are logged in, open the Orders page from your account to see the current status of every order. We also email you updates, including a tracking link, as your parcel moves from packed to shipped to delivered.",
   },
   {
-    question: "How do I contact Demo for help?",
+    question: "How do I contact Eva for help?",
     answer: `We're always happy to help. Email us at ${BRAND.supportEmail} or message us on Instagram, and our team will respond as soon as we can.`,
   },
 ];
@@ -73,7 +73,7 @@ export default function FaqPage() {
           Frequently Asked Questions
         </h1>
         <p className="mt-2 text-lg text-muted-foreground">
-          Everything you need to know about acquiring certified diamonds with Demo.
+          Everything you need to know about acquiring certified diamonds with Eva.
         </p>
       </header>
 

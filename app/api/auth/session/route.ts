@@ -1,113 +1,64 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
+import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { dbConnect } from "@/lib/mongodb";
 import { UserModel, toDTO } from "@/models";
-import { isDev, mongoEnabled } from "@/lib/env";
+import { mongoEnabled } from "@/lib/env";
 import { setSession } from "@/lib/session";
-import {
-  OTP_COOKIE,
-  MAX_OTP_ATTEMPTS,
-  getDevDemoUser,
-  readOtp,
-  signOtp,
-  verifyOtpCode,
-} from "@/lib/otp";
+// Temporarily commented out while using email + password login for client@eva.com
+// import { cookies } from "next/headers";
+// import {
+//   OTP_COOKIE,
+//   MAX_OTP_ATTEMPTS,
+//   isAllowedCustomerEmail,
+//   readOtp,
+//   signOtp,
+//   verifyOtpCode,
+// } from "@/lib/otp";
 import type { SessionUser, UserProfile } from "@/types";
 
 export const runtime = "nodejs";
 
 const schema = z.object({
   email: z.string().trim().toLowerCase().email(),
-  code: z.string().trim().regex(/^\d{6}$/),
+  password: z.string().min(6, "Password must be at least 6 characters"),
 });
 
 /**
- * Verify the emailed OTP, then find/create the MongoDB user and open a Next.js
- * session (HttpOnly cookie). No Appwrite, no custom token - the cookie set here
- * authenticates all subsequent same-origin requests.
+ * Verify customer email + password against MongoDB and open a Next.js session.
  */
 export async function POST(req: Request) {
-  if (!mongoEnabled && !isDev) {
+  if (!mongoEnabled) {
     return NextResponse.json(
       { error: "Login is unavailable - the database is not configured." },
       { status: 503 },
     );
   }
 
-  let email: string, code: string;
+  let email: string, password: string;
   try {
-    ({ email, code } = schema.parse(await req.json()));
+    ({ email, password } = schema.parse(await req.json()));
   } catch {
-    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
-  }
-
-  const jar = await cookies();
-  const payload = readOtp(jar.get(OTP_COOKIE)?.value);
-  if (!payload || payload.email !== email) {
-    return NextResponse.json({ error: "Please request a new code." }, { status: 401 });
-  }
-  if (Date.now() > payload.exp) {
-    jar.delete(OTP_COOKIE);
-    return NextResponse.json({ error: "This code has expired. Request a new one." }, { status: 401 });
-  }
-  if (payload.attempts >= MAX_OTP_ATTEMPTS) {
-    jar.delete(OTP_COOKIE);
-    return NextResponse.json(
-      { error: "Too many attempts. Please request a new code." },
-      { status: 429 },
-    );
-  }
-
-  if (!verifyOtpCode(email, code, payload.hash)) {
-    // Re-issue the cookie with an incremented attempt counter.
-    jar.set(OTP_COOKIE, signOtp({ ...payload, attempts: payload.attempts + 1 }), {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: Math.max(1, Math.floor((payload.exp - Date.now()) / 1000)),
-    });
-    return NextResponse.json({ error: "Incorrect code. Please try again." }, { status: 401 });
-  }
-
-  // Success - consume the OTP.
-  jar.delete(OTP_COOKIE);
-
-  const demoUser = isDev ? getDevDemoUser(email) : null;
-
-  if (!mongoEnabled) {
-    // Dev mode without MongoDB: allow customer demo account and mock users.
-    const user: SessionUser = {
-      id:
-        demoUser?.role === "customer"
-          ? demoUser.id
-          : `dev-${Buffer.from(email).toString("hex").slice(0, 12)}`,
-      email,
-      name: demoUser?.role === "customer" ? demoUser.name : undefined,
-    };
-    await setSession(user);
-    return NextResponse.json({ ok: true, user });
+    return NextResponse.json({ error: "Enter a valid email and password." }, { status: 400 });
   }
 
   try {
     await dbConnect();
 
-    const profile = toDTO<UserProfile>(
-      await UserModel.findOneAndUpdate(
-        { email },
-        {
-          $setOnInsert: {
-            email,
-            role: "customer",
-            ...(demoUser?.role === "customer" ? { name: demoUser.name } : {}),
-          },
-        },
-        { upsert: true, new: true },
-      ).lean(),
-    );
+    const doc = (await UserModel.findOne({ email }).select("+passwordHash").lean()) as
+      | (Record<string, unknown> & { passwordHash?: string })
+      | null;
+    if (!doc || !doc.passwordHash) {
+      return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
+    }
 
-    if (!profile) throw new Error("User upsert failed");
+    const ok = await bcrypt.compare(password, doc.passwordHash);
+    if (!ok) {
+      return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
+    }
+
+    const profile = toDTO<UserProfile>(doc);
+    if (!profile) throw new Error("User DTO conversion failed");
 
     const user: SessionUser = {
       id: profile.$id,
@@ -121,4 +72,9 @@ export async function POST(req: Request) {
     console.error("[auth/session] login error:", err);
     return NextResponse.json({ error: "Login failed. Please try again." }, { status: 500 });
   }
+
+  // ---- OTP verification (temporarily commented out) ----
+  // const jar = await cookies();
+  // const payload = readOtp(jar.get(OTP_COOKIE)?.value);
+  // ...
 }

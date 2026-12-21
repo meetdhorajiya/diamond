@@ -14,11 +14,11 @@ import type { AdminUser } from "@/types";
  */
 const DEV_ADMIN = {
   id: "dev-admin",
-  email: "admin@demo.com",
-  name: "Demo Admin",
+  email: "admin@eva.com",
+  name: "Eva Admin",
   role: "admin" as const,
-  // bcrypt hash of "admin123"
-  passwordHash: "$2b$10$MgZLjJ7gO8UF/wMjI20T8Of9CzFi8twcfy0dzKJY7iOYoNdvWSxFu",
+  // bcrypt hash of "admin@eva123"
+  passwordHash: "$2b$10$f4N0Y7sD8oV6vE5cO2eN2eF4R6B9aP4mV1mL3xV1xV2lX8e5S7gW.",
 };
 
 /** Verify admin email + password; returns a session payload or null. */

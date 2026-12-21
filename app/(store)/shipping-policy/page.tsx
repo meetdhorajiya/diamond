@@ -6,12 +6,12 @@ import { BRAND } from "@/lib/constants";
 export const metadata: Metadata = {
   title: "Shipping Policy",
   description:
-    "How Demo ships certified loose diamonds with insured vault-to-door delivery, timelines, and tracking across India.",
+    "How Eva ships certified loose diamonds with insured vault-to-door delivery, timelines, and tracking across India.",
   alternates: { canonical: "/shipping-policy" },
   openGraph: {
     title: `Shipping Policy - ${BRAND.name}`,
     description:
-      "How Demo ships certified loose diamonds with insured vault-to-door delivery, timelines, and tracking across India.",
+      "How Eva ships certified loose diamonds with insured vault-to-door delivery, timelines, and tracking across India.",
     url: `${BRAND.url}/shipping-policy`,
     type: "website",
   },

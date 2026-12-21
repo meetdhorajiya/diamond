@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/session";
-import { isDev, mongoEnabled } from "@/lib/env";
-import { createDevOrder } from "@/lib/dev-store";
+import { mongoEnabled } from "@/lib/env";
 import { createOrderSchema } from "@/lib/validations";
 import { createPendingOrder, markOrderPaid } from "@/services/orders";
 import { getSiteSettings } from "@/services/settings";
@@ -15,7 +14,7 @@ export const runtime = "nodejs";
  * (mark paid + decrement stock).
  */
 export async function POST(req: Request) {
-  if (!mongoEnabled && !isDev) {
+  if (!mongoEnabled) {
     return NextResponse.json(
       { error: "Ordering isn't available right now. Please try again later." },
       { status: 503 },
@@ -40,11 +39,6 @@ export async function POST(req: Request) {
   }
 
   try {
-    if (!mongoEnabled) {
-      const { orderId, orderNo } = await createDevOrder(userId, input);
-      return NextResponse.json({ ok: true, orderId, orderNo });
-    }
-
     const { orderId, orderNo } = await createPendingOrder(userId, input);
     // Dummy payment: confirm the order right away (idempotent, decrements stock).
     await markOrderPaid(orderId);

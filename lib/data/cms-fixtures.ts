@@ -10,12 +10,12 @@ export const cmsFixtures: Record<string, CmsPage> = {
     $id: "cms-about",
     ...base,
     key: "about",
-    title: "About Demo",
-    content: `Demo was founded with a singular commitment: making GIA and IGI certified loose natural diamonds transparent, accessible, and effortless to acquire.
+    title: "About Eva",
+    content: `Eva was founded with a singular commitment: making GIA and IGI certified loose natural diamonds transparent, accessible, and effortless to acquire.
 
 Every diamond in our vault is ethically sourced, conflict-free, and independently graded across the 4Cs (Carat, Cut, Color, and Clarity) so you know the exact provenance and optical performance of every stone.
 
-Whether you are commissioning a bespoke engagement solitaire or building a fine collection, Demo delivers verified brilliance directly from our vault to your hands.`,
+Whether you are commissioning a bespoke engagement solitaire or building a fine collection, Eva delivers verified brilliance directly from our vault to your hands.`,
   },
   contact: {
     $id: "cms-contact",
@@ -25,7 +25,7 @@ Whether you are commissioning a bespoke engagement solitaire or building a fine 
     content: `Our gemological team is here to assist you.
 
 Email: ${BRAND.supportEmail}
-Instagram: @demo_diamonds
+Instagram: @eva_diamonds
 
 Concierge specialists respond within 24 hours, Monday to Saturday.`,
   },
@@ -45,7 +45,7 @@ You may request deletion of your account and data at any time by contacting ${BR
     ...base,
     key: "terms",
     title: "Terms & Conditions",
-    content: `By using demo.in you agree to these terms.
+    content: `By using Eva you agree to these terms.
 
 All prices are in Indian Rupees (INR) and inclusive of applicable taxes. Diamond availability is subject to prior vault reservation.
 

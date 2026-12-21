@@ -1,5 +1,6 @@
 import "server-only";
 
+import dns from "node:dns";
 import mongoose from "mongoose";
 
 /**
@@ -10,6 +11,10 @@ import mongoose from "mongoose";
  * M0's connection cap. We memoise the connection promise on `globalThis`.
  */
 const uri = process.env.MONGODB_URI ?? "";
+
+if (process.platform === "win32" && uri.startsWith("mongodb+srv://")) {
+  dns.setServers(["8.8.8.8", "1.1.1.1"]);
+}
 
 interface MongooseCache {
   conn: typeof mongoose | null;
