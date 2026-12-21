@@ -10,7 +10,7 @@ import mongoose from "mongoose";
  * caching, every request would open a new connection and quickly exhaust Atlas
  * M0's connection cap. We memoise the connection promise on `globalThis`.
  */
-const uri = process.env.MONGODB_URI ?? "";
+const uri = (process.env.MONGODB_URI ?? "").trim().replace(/^["']|["']$/g, "");
 
 if (process.platform === "win32" && uri.startsWith("mongodb+srv://")) {
   dns.setServers(["8.8.8.8", "1.1.1.1"]);
