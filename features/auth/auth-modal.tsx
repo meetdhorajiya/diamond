@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useOtp } from "@/features/auth/use-otp";
 import { useSession } from "@/features/auth/session-context";
+import { publicEnv } from "@/lib/env";
 
 interface AuthModalProps {
   open: boolean;
@@ -33,7 +34,7 @@ export function AuthModal({ open, onOpenChange, onSuccess }: AuthModalProps) {
     onOpenChange(false);
   }, [refresh, onSuccess, onOpenChange]);
 
-  const { stage, email, mock, loading, error, sendOtp, verifyOtp, reset } =
+  const { stage, email, mock, mockCode, loading, error, sendOtp, verifyOtp, reset } =
     useOtp(handleAuthenticated);
 
   React.useEffect(() => {
@@ -86,6 +87,18 @@ export function AuthModal({ open, onOpenChange, onSuccess }: AuthModalProps) {
             <Button type="submit" size="lg" className="w-full" disabled={loading}>
               {loading && <Loader2 className="animate-spin" />} Send code
             </Button>
+            {publicEnv.envVar === "dev" && (
+              <div className="rounded-md border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
+                <p className="mb-1.5 font-medium text-foreground">Dev demo account</p>
+                <button
+                  type="button"
+                  onClick={() => setEmailInput("user@demo.com")}
+                  className="rounded border border-border bg-background px-2 py-1 hover:border-primary hover:text-foreground"
+                >
+                  user@demo.com (OTP: 123456)
+                </button>
+              </div>
+            )}
             <p className="text-center text-sm text-muted-foreground">
               By continuing, you agree to our{" "}
               <Link
@@ -150,7 +163,8 @@ export function AuthModal({ open, onOpenChange, onSuccess }: AuthModalProps) {
               />
               {mock && (
                 <p className="text-sm text-muted-foreground">
-                  Dev mode: use code <span className="font-semibold">000000</span>.
+                  Dev mode: use code{" "}
+                  <span className="font-semibold">{mockCode ?? "000000"}</span>.
                 </p>
               )}
             </div>

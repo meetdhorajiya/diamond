@@ -12,7 +12,7 @@ import {
   getProducts,
   getProductReviews,
 } from "@/services/catalog";
-import { reviewFixtures } from "@/lib/data/fixtures";
+import type { Review } from "@/types";
 
 // ISR: serve a cached homepage and refresh it in the background every 5 minutes.
 // Admin product/banner edits bust this immediately via revalidatePath.
@@ -34,8 +34,7 @@ export default async function HomePage() {
     getProducts({ featured: true, limit: 4 }),
   ]);
 
-  // A few recent reviews as social proof.
-  const reviews = reviewFixtures.slice(0, 3);
+  const reviews: Review[] = [];
   void getProductReviews; // reserved for live aggregation
 
   return (

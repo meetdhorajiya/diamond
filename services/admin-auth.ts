@@ -14,7 +14,7 @@ import type { AdminUser } from "@/types";
  */
 const DEV_ADMIN = {
   id: "dev-admin",
-  email: "admin@demo.in",
+  email: "admin@demo.com",
   name: "Demo Admin",
   role: "admin" as const,
   // bcrypt hash of "admin123"

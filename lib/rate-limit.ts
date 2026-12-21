@@ -8,7 +8,7 @@
  * signature can stay the same.
  *
  * Edge-safe: uses only a Map and Date.now() (no Node-only APIs), so it works from
- * middleware as well as Node route handlers.
+ * proxy.ts as well as Node route handlers.
  */
 
 interface Bucket {

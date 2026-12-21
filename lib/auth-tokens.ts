@@ -5,9 +5,9 @@ import type { SessionUser } from "@/types";
 
 /**
  * Edge-safe JWT primitives (no `server-only`, no `next/headers`) so both the
- * Node session helpers and the edge middleware can sign/verify tokens.
+ * Node session helpers and the proxy can sign/verify tokens.
  *
- * Both tokens carry the identity claims (email, name) so the middleware can
+ * Both tokens carry the identity claims (email, name) so the proxy can
  * re-mint an access token from the refresh token WITHOUT a database round-trip
  * (Mongoose cannot run on the edge).
  */

@@ -83,10 +83,6 @@ export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
           );
         })}
       </nav>
-
-      <div className="px-5 py-4 text-xs text-muted-foreground">
-        Developed by {BRAND.developer}
-      </div>
     </div>
   );
 }

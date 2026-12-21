@@ -9,11 +9,11 @@
     "lint": "eslint",
     "setup": "tsx --conditions=react-server scripts/setup-db.ts",
     "seed": "tsx --conditions=react-server scripts/seed.ts",
+    "dev:seed": "tsx --conditions=react-server scripts/dev-seed.ts",
     "create-admin": "tsx --conditions=react-server scripts/create-admin.ts",
     "format": "prettier --write ."
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1194.0",
     "@hookform/resolvers": "^5.4.0",
     "@radix-ui/react-accordion": "^1.2.15",
     "@radix-ui/react-avatar": "^1.2.1",
@@ -29,6 +29,7 @@
     "@radix-ui/react-tabs": "^1.1.16",
     "bcryptjs": "^3.0.3",
     "class-variance-authority": "^0.7.1",
+    "cloudinary": "^2.12.0",
     "clsx": "^2.1.1",
     "embla-carousel-react": "^8.6.0",
     "jose": "^6.2.3",

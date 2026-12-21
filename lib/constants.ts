@@ -3,8 +3,7 @@
 export const BRAND = {
   name: "Demo",
   tagline: "Certified Loose Diamonds",
-  legalName: "Runiverse Technologies",
-  developer: "Runiverse-Technologies",
+  legalName: "Demo",
   description:
     "Demo: GIA and IGI certified loose natural diamonds, ethically sourced and precision graded for brilliance.",
   instagram: "https://www.instagram.com/demo_diamonds",
@@ -13,7 +12,7 @@ export const BRAND = {
 } as const;
 
 export const MAX_PRODUCT_IMAGES = 5;
-export const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
+export const MAX_IMAGE_BYTES = 4 * 1024 * 1024; // 4 MB (Vercel Free Tier body limit is 4.5 MB)
 export const LOW_STOCK_THRESHOLD = 5;
 
 export const ORDER_STATUSES = [

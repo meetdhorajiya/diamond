@@ -17,7 +17,7 @@ import { rateLimit } from "@/lib/rate-limit";
 // overrides are optional). Sensitive auth/checkout endpoints get the tightest
 // budget, other API routes a moderate one, and everything else a generous
 // catch-all that only trips on abuse/bots. Counters are in-memory per instance
-// (see lib/rate-limit) - fine for the current single-instance setup.
+// (see lib/rate-limit) - fine for single-instance / Vercel Free Tier setups.
 const toInt = (v: string | undefined, fallback: number): number => {
   const n = Number(v);
   return Number.isInteger(n) && n > 0 ? n : fallback;
@@ -44,14 +44,14 @@ function tierFor(pathname: string): { name: string; limit: number } {
 }
 
 /**
- * Edge middleware:
+ * Next.js Proxy:
  *  1. Global per-IP rate limiting (returns 429 when a tier budget is exceeded).
  *  2. Silent session refresh: when the access cookie is missing/expired but the
  *     refresh cookie is valid, re-mint the access cookie (no DB needed - the
  *     refresh token carries the identity claims). Runs before every page/route
  *     so RSC always sees a valid session.
  */
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // ---- 1. Rate limit ----
@@ -82,10 +82,10 @@ export async function middleware(request: NextRequest) {
   if (!user) return NextResponse.next();
 
   const token = await signAccessToken(user);
-  // Reflect into the current request so this render sees the fresh session…
+  // Reflect into the current request so this render sees the fresh session...
   request.cookies.set(SESSION_COOKIE, token);
   const response = NextResponse.next({ request });
-  // …and send it to the browser.
+  // ...and send it to the browser.
   response.cookies.set(SESSION_COOKIE, token, cookieOptions(ACCESS_MAX_AGE));
   // Rotate the refresh cookie too (sliding window) so an active user's
   // session keeps getting extended; only the browser copy needs updating.

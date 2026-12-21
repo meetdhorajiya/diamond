@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 const ALLOWED_MIME = ["image/jpeg", "image/png", "image/webp"];
 
-/** Accept one image, convert to WebP, and store locally (dev) or on AWS S3 (prod). */
+/** Accept one image, convert to WebP, and store locally (dev) or on Cloudinary (prod). */
 export async function POST(req: Request) {
   const session = await requireAdminApi();
   if (!session) {
@@ -43,7 +43,7 @@ export async function POST(req: Request) {
   }
   if (file.size > MAX_IMAGE_BYTES) {
     return NextResponse.json(
-      { error: "Image must be 5 MB or smaller" },
+      { error: "Image must be 4 MB or smaller" },
       { status: 400 },
     );
   }

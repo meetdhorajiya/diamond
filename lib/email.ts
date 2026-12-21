@@ -102,7 +102,7 @@ function renderEmail({
           <tr>
             <td style="padding:20px 32px 28px;border-top:1px solid ${EMAIL.softBorder};text-align:center;font-family:${FONT_STACK};">
               <div style="font-size:13px;color:${EMAIL.muted};">Need help? Reach us at <a href="mailto:${BRAND.supportEmail}" style="color:${EMAIL.clay};text-decoration:none;">${BRAND.supportEmail}</a></div>
-              <div style="margin-top:10px;font-size:12px;color:${EMAIL.faint};">© ${BRAND.name} · ${BRAND.legalName}</div>
+              <div style="margin-top:10px;font-size:12px;color:${EMAIL.faint};">© ${BRAND.name}</div>
             </td>
           </tr>
         </table>

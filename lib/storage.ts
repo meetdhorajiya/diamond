@@ -3,82 +3,90 @@ import "server-only";
 import fs from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
-import { DeleteObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
-import { isDev, publicEnv, s3StorageEnabled, serverEnv } from "@/lib/env";
+import { v2 as cloudinary } from "cloudinary";
+import { cloudinaryEnabled, isDev, serverEnv } from "@/lib/env";
 
 const LOCAL_UPLOAD_DIR = path.join(process.cwd(), "public", "uploads");
 
-function getS3Client(): S3Client {
-  return new S3Client({
-    region: serverEnv.aws.region,
-    ...(serverEnv.aws.accessKeyId && serverEnv.aws.secretAccessKey
-      ? {
-          credentials: {
-            accessKeyId: serverEnv.aws.accessKeyId,
-            secretAccessKey: serverEnv.aws.secretAccessKey,
-          },
-        }
-      : {}),
+function configureCloudinary(): void {
+  cloudinary.config({
+    cloud_name: serverEnv.cloudinary.cloudName,
+    api_key: serverEnv.cloudinary.apiKey,
+    api_secret: serverEnv.cloudinary.apiSecret,
+    secure: true,
   });
 }
 
-function s3PublicUrlForKey(key: string): string {
-  if (publicEnv.s3PublicUrl) {
-    return `${publicEnv.s3PublicUrl.replace(/\/$/, "")}/${key}`;
-  }
-  return `https://${serverEnv.aws.bucket}.s3.${serverEnv.aws.region}.amazonaws.com/${key}`;
-}
-
-function extractS3Key(url: string): string | null {
+/**
+ * Extract the Cloudinary `public_id` from a `res.cloudinary.com` delivery URL.
+ * Example: https://res.cloudinary.com/<cloud>/image/upload/v123/diamond/products/abc.webp
+ *       -> diamond/products/abc
+ */
+function extractCloudinaryPublicId(url: string): string | null {
   if (typeof url !== "string") return null;
-  if (publicEnv.s3PublicUrl && url.startsWith(publicEnv.s3PublicUrl)) {
-    return url.slice(publicEnv.s3PublicUrl.replace(/\/$/, "").length + 1);
+  try {
+    const parsed = new URL(url);
+    if (parsed.hostname !== "res.cloudinary.com") return null;
+    const match = parsed.pathname.match(/\/image\/upload\/(?:v\d+\/)?(.+?)(?:\.[a-zA-Z0-9]+)?$/);
+    return match?.[1] ?? null;
+  } catch {
+    return null;
   }
-  const s3Match = url.match(/^https?:\/\/[^/]+\.s3\.[^/]+\.amazonaws\.com\/(.+)$/);
-  return s3Match ? s3Match[1] : null;
 }
 
 /**
  * Upload a WebP image buffer.
- * - dev (ENV_VAR=dev): writes to local disk under public/uploads/<id>.webp
- * - prod (ENV_VAR=prod): uploads to AWS S3 bucket configured for AWS Amplify
+ * - When Cloudinary is configured (or in prod): uploads to Cloudinary and returns `secure_url`.
+ * - In dev without Cloudinary: writes to local disk under `/public/uploads/<id>.webp`.
  */
 export async function uploadImageBuffer(buffer: Buffer, folder = "products"): Promise<string> {
   const id = crypto.randomUUID();
-  const filename = `${id}.webp`;
+
+  if (cloudinaryEnabled) {
+    configureCloudinary();
+    const targetFolder = `${serverEnv.cloudinary.folder}/${folder}`;
+    return new Promise<string>((resolve, reject) => {
+      const stream = cloudinary.uploader.upload_stream(
+        {
+          folder: targetFolder,
+          public_id: id,
+          resource_type: "image",
+          format: "webp",
+          overwrite: false,
+        },
+        (error, result) => {
+          if (error || !result?.secure_url) {
+            reject(error ?? new Error("Cloudinary upload failed"));
+            return;
+          }
+          resolve(result.secure_url);
+        },
+      );
+      stream.end(buffer);
+    });
+  }
 
   if (isDev) {
     await fs.mkdir(LOCAL_UPLOAD_DIR, { recursive: true });
+    const filename = `${id}.webp`;
     const targetPath = path.join(LOCAL_UPLOAD_DIR, filename);
     await fs.writeFile(targetPath, buffer);
     return `/uploads/${filename}`;
   }
 
-  if (!s3StorageEnabled) {
-    throw new Error("AWS S3 storage is not configured for production.");
-  }
-
-  const key = `${folder}/${filename}`;
-  const client = getS3Client();
-  await client.send(
-    new PutObjectCommand({
-      Bucket: serverEnv.aws.bucket,
-      Key: key,
-      Body: buffer,
-      ContentType: "image/webp",
-      CacheControl: "public, max-age=31536000, immutable",
-    }),
-  );
-
-  return s3PublicUrlForKey(key);
+  throw new Error("Cloudinary storage is not configured for production.");
 }
 
 /**
  * Best-effort deletion of stored images given their URLs.
- * Handles both local `/uploads/...` files in dev and AWS S3 URLs in prod.
+ * Handles both local `/uploads/...` files in dev and Cloudinary URLs.
  */
 export async function deleteStoredImages(urls: string[]): Promise<void> {
   if (!Array.isArray(urls) || urls.length === 0) return;
+
+  if (cloudinaryEnabled) {
+    configureCloudinary();
+  }
 
   await Promise.allSettled(
     urls.map(async (url) => {
@@ -95,20 +103,10 @@ export async function deleteStoredImages(urls: string[]): Promise<void> {
         return;
       }
 
-      if (s3StorageEnabled) {
-        const key = extractS3Key(url);
-        if (!key) return;
-        try {
-          const client = getS3Client();
-          await client.send(
-            new DeleteObjectCommand({
-              Bucket: serverEnv.aws.bucket,
-              Key: key,
-            }),
-          );
-        } catch (err) {
-          console.error("[storage] could not delete S3 object", key, err);
-        }
+      if (cloudinaryEnabled) {
+        const publicId = extractCloudinaryPublicId(url);
+        if (!publicId) return;
+        await cloudinary.uploader.destroy(publicId, { resource_type: "image" });
       }
     }),
   );

@@ -113,49 +113,20 @@ function emptyMonthlySeries(months: number): MonthlyRevenuePoint[] {
   return out;
 }
 
-/** Deterministic-ish fixture stats used when Appwrite is not configured. */
+/** Empty stats used when MongoDB is not configured. */
 function fixtureStats(): DashboardStats {
-  const daily = emptyDailySeries(30).map((p, i) => {
-    const base = 3200 + Math.round(Math.sin(i / 3) * 1400 + i * 90);
-    const revenue = Math.max(0, base);
-    return { ...p, revenue, orders: Math.max(0, Math.round(revenue / 1600)) };
-  });
-  const monthly = emptyMonthlySeries(6).map((p, i) => ({
-    ...p,
-    revenue: 42000 + i * 9800,
-  }));
-
-  const totalRevenue = monthly.reduce((s, m) => s + m.revenue, 0);
-  const orderCount = daily.reduce((s, d) => s + d.orders, 0) + 40;
-
   return {
     live: false,
-    totalRevenue,
-    orderCount,
-    paidOrderCount: orderCount,
-    productCount: 24,
-    customerCount: 58,
-    lowStock: [
-      { id: "fx-1", name: "Sage Linen Kurta", stock: 4, sku: "TBH-KRT-014" },
-      { id: "fx-2", name: "Terracotta Cotton Saree", stock: 7, sku: "TBH-SAR-021" },
-      { id: "fx-3", name: "Ivory Handloom Dupatta", stock: 2, sku: "TBH-DUP-009" },
-    ],
-    topSellers: [
-      { productId: "fx-1", name: "Sage Linen Kurta", qty: 63, revenue: 88200 },
-      { productId: "fx-2", name: "Terracotta Cotton Saree", qty: 48, revenue: 115200 },
-      { productId: "fx-3", name: "Ivory Handloom Dupatta", qty: 41, revenue: 40590 },
-      { productId: "fx-4", name: "Indigo Block-Print Top", qty: 37, revenue: 46990 },
-      { productId: "fx-5", name: "Mustard Straight Pants", qty: 29, revenue: 37700 },
-    ],
-    dailySales: daily,
-    monthlyRevenue: monthly,
-    orderStatusBreakdown: [
-      { status: "delivered", label: STATUS_LABELS.delivered, value: 26 },
-      { status: "shipped", label: STATUS_LABELS.shipped, value: 8 },
-      { status: "confirmed", label: STATUS_LABELS.confirmed, value: 5 },
-      { status: "pending", label: STATUS_LABELS.pending, value: 3 },
-      { status: "cancelled", label: STATUS_LABELS.cancelled, value: 2 },
-    ],
+    totalRevenue: 0,
+    orderCount: 0,
+    paidOrderCount: 0,
+    productCount: 0,
+    customerCount: 0,
+    lowStock: [],
+    topSellers: [],
+    dailySales: emptyDailySeries(30),
+    monthlyRevenue: emptyMonthlySeries(6),
+    orderStatusBreakdown: [],
   };
 }
 

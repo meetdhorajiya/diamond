@@ -113,7 +113,7 @@ export function AddressForm({
             name="state"
             render={({ field, fieldState }) => (
               <>
-                <Select value={field.value || undefined} onValueChange={field.onChange}>
+                <Select value={field.value ?? ""} onValueChange={field.onChange}>
                   <SelectTrigger
                     id="addr-state"
                     aria-invalid={fieldState.error ? true : undefined}

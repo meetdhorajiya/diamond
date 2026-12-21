@@ -3,9 +3,16 @@ import { cookies } from "next/headers";
 import { z } from "zod";
 import { dbConnect } from "@/lib/mongodb";
 import { UserModel, toDTO } from "@/models";
-import { mongoEnabled } from "@/lib/env";
+import { isDev, mongoEnabled } from "@/lib/env";
 import { setSession } from "@/lib/session";
-import { OTP_COOKIE, MAX_OTP_ATTEMPTS, readOtp, signOtp, verifyOtpCode } from "@/lib/otp";
+import {
+  OTP_COOKIE,
+  MAX_OTP_ATTEMPTS,
+  getDevDemoUser,
+  readOtp,
+  signOtp,
+  verifyOtpCode,
+} from "@/lib/otp";
 import type { SessionUser, UserProfile } from "@/types";
 
 export const runtime = "nodejs";
@@ -21,7 +28,7 @@ const schema = z.object({
  * authenticates all subsequent same-origin requests.
  */
 export async function POST(req: Request) {
-  if (!mongoEnabled) {
+  if (!mongoEnabled && !isDev) {
     return NextResponse.json(
       { error: "Login is unavailable - the database is not configured." },
       { status: 503 },
@@ -67,13 +74,35 @@ export async function POST(req: Request) {
   // Success - consume the OTP.
   jar.delete(OTP_COOKIE);
 
+  const demoUser = isDev ? getDevDemoUser(email) : null;
+
+  if (!mongoEnabled) {
+    // Dev mode without MongoDB: allow customer demo account and mock users.
+    const user: SessionUser = {
+      id:
+        demoUser?.role === "customer"
+          ? demoUser.id
+          : `dev-${Buffer.from(email).toString("hex").slice(0, 12)}`,
+      email,
+      name: demoUser?.role === "customer" ? demoUser.name : undefined,
+    };
+    await setSession(user);
+    return NextResponse.json({ ok: true, user });
+  }
+
   try {
     await dbConnect();
 
     const profile = toDTO<UserProfile>(
       await UserModel.findOneAndUpdate(
         { email },
-        { $setOnInsert: { email, role: "customer" } },
+        {
+          $setOnInsert: {
+            email,
+            role: "customer",
+            ...(demoUser?.role === "customer" ? { name: demoUser.name } : {}),
+          },
+        },
         { upsert: true, new: true },
       ).lean(),
     );

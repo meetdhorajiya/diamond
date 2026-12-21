@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { dbConnect } from "@/lib/mongodb";
 import { AddressModel, toDTO } from "@/models";
-import { mongoEnabled } from "@/lib/env";
+import { isDev, mongoEnabled } from "@/lib/env";
+import { getDevAddress, upsertDevAddress } from "@/lib/dev-store";
 import { getSessionUserId } from "@/lib/session";
 import { addressSchema } from "@/lib/validations";
 import type { Address } from "@/types";
@@ -10,12 +11,17 @@ export const runtime = "nodejs";
 
 /** The caller's single saved delivery address, or null if none yet. */
 export async function GET() {
-  if (!mongoEnabled) {
+  if (!mongoEnabled && !isDev) {
     return NextResponse.json({ error: "Unavailable" }, { status: 503 });
   }
 
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "Not authorized" }, { status: 401 });
+
+  if (!mongoEnabled) {
+    const address = await getDevAddress(userId);
+    return NextResponse.json({ address });
+  }
 
   await dbConnect();
   const address = toDTO<Address>(await AddressModel.findOne({ userId }).lean());
@@ -24,7 +30,7 @@ export async function GET() {
 
 /** Upsert the caller's single delivery address. */
 export async function PUT(req: Request) {
-  if (!mongoEnabled) {
+  if (!mongoEnabled && !isDev) {
     return NextResponse.json({ error: "Unavailable" }, { status: 503 });
   }
 
@@ -36,6 +42,11 @@ export async function PUT(req: Request) {
     data = addressSchema.parse(await req.json());
   } catch {
     return NextResponse.json({ error: "Invalid address" }, { status: 400 });
+  }
+
+  if (!mongoEnabled) {
+    const address = await upsertDevAddress(userId, data);
+    return NextResponse.json({ address });
   }
 
   await dbConnect();

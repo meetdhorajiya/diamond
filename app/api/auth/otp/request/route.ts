@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { z } from "zod";
-import { emailEnabled } from "@/lib/env";
+import { useMockOtp } from "@/lib/env";
 import { sendOtpEmail } from "@/lib/email";
 import {
   OTP_COOKIE,
@@ -35,8 +35,8 @@ export async function POST(req: Request) {
     );
   }
 
-  const mock = !emailEnabled;
-  const code = generateOtp(mock);
+  const mock = useMockOtp;
+  const code = generateOtp(mock, email);
   const now = Date.now();
   const cookieValue = signOtp({
     email,
@@ -64,5 +64,5 @@ export async function POST(req: Request) {
     maxAge: OTP_TTL_MS / 1000,
   });
 
-  return NextResponse.json({ ok: true, mock });
+  return NextResponse.json({ ok: true, mock, ...(mock ? { mockCode: code } : {}) });
 }

@@ -23,7 +23,7 @@ import {
   AdminUserModel,
   type Mdl,
 } from "@/models";
-import { isDev, mongoEnabled, s3StorageEnabled, serverEnv } from "@/lib/env";
+import { cloudinaryEnabled, isDev, mongoEnabled, serverEnv } from "@/lib/env";
 
 const models: [string, Mdl][] = [
   ["users", UserModel],
@@ -54,14 +54,14 @@ async function setup(): Promise<void> {
   }
 
   console.log("\nStorage");
-  if (isDev) {
+  if (cloudinaryEnabled) {
+    console.log(`  = Cloudinary configured: ${serverEnv.cloudinary.cloudName} (folder: ${serverEnv.cloudinary.folder})`);
+  } else if (isDev) {
     const uploadDir = path.join(process.cwd(), "public", "uploads");
     await fs.mkdir(uploadDir, { recursive: true });
     console.log(`  + local upload dir ready: ${uploadDir}`);
-  } else if (s3StorageEnabled) {
-    console.log(`  = AWS S3 bucket configured: ${serverEnv.aws.bucket} (${serverEnv.aws.region})`);
   } else {
-    console.log("  ! skipped - AWS_S3_BUCKET not configured for prod");
+    console.log("  ! skipped - CLOUDINARY_* not configured for prod");
   }
 
   console.log("\nSetup complete.");

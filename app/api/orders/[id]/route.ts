@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { mongoEnabled } from "@/lib/env";
+import { isDev, mongoEnabled } from "@/lib/env";
+import { getDevOrderById } from "@/lib/dev-store";
 import { getSessionUserId } from "@/lib/session";
 import { getOrderById } from "@/services/orders";
 
@@ -10,7 +11,7 @@ export async function GET(
   _req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  if (!mongoEnabled) {
+  if (!mongoEnabled && !isDev) {
     return NextResponse.json({ error: "Unavailable" }, { status: 503 });
   }
 
@@ -18,7 +19,7 @@ export async function GET(
   if (!userId) return NextResponse.json({ error: "Not authorized" }, { status: 401 });
 
   const { id } = await params;
-  const order = await getOrderById(id);
+  const order = mongoEnabled ? await getOrderById(id) : await getDevOrderById(id);
   if (!order) return NextResponse.json({ error: "Order not found" }, { status: 404 });
   if (order.userId !== userId) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 

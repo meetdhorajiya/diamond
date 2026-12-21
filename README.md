@@ -3,8 +3,6 @@
 **Tebha** - natural cotton-linen womenswear, thoughtfully made in India **since 2023**.
 A production-grade, mobile-first B2C fashion storefront with a hidden admin CRM.
 
-Developed by **Runiverse-Technologies**.
-
 ---
 
 ## Table of contents
@@ -276,4 +274,4 @@ and `emailEnabled` (plus `useMockOtp`) - see `lib/env.ts`. There is **no**
 
 ---
 
-© Tebha · Developed by Runiverse-Technologies
+© Tebha

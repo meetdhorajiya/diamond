@@ -4,7 +4,8 @@ import { requireAdminApi } from "@/lib/admin/session";
 import { deleteStoredImages } from "@/lib/storage";
 import { dbConnect } from "@/lib/mongodb";
 import { CategoryModel, ProductModel, toDTO } from "@/models";
-import { mongoEnabled } from "@/lib/env";
+import { isDev, mongoEnabled } from "@/lib/env";
+import { deleteDevProduct, updateDevProduct } from "@/lib/dev-store";
 import { productSchema } from "@/lib/validations";
 import { slugify } from "@/lib/utils";
 import { revalidateCatalog, revalidateProduct } from "@/lib/revalidate";
@@ -20,7 +21,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  if (!mongoEnabled) {
+  if (!mongoEnabled && !isDev) {
     return NextResponse.json({ error: "Database is not configured" }, { status: 503 });
   }
 
@@ -46,6 +47,15 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     : [];
 
   try {
+    if (!mongoEnabled) {
+      const product = await updateDevProduct(id, data, images);
+      if (!product) {
+        return NextResponse.json({ error: "Product not found" }, { status: 404 });
+      }
+      revalidateProduct(product.slug);
+      return NextResponse.json({ product });
+    }
+
     await dbConnect();
 
     let categorySlug = "";
@@ -100,13 +110,24 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  if (!mongoEnabled) {
+  if (!mongoEnabled && !isDev) {
     return NextResponse.json({ error: "Database is not configured" }, { status: 503 });
   }
 
   const { id } = await params;
 
   try {
+    if (!mongoEnabled) {
+      const removed = await deleteDevProduct(id);
+      if (removed) {
+        revalidateProduct(removed.slug);
+        await deleteStoredImages(removed.images ?? []);
+      } else {
+        revalidateCatalog();
+      }
+      return NextResponse.json({ ok: true });
+    }
+
     await dbConnect();
     // Capture the slug (to drop the now-404 detail page) and images (to clean up
     // their orphaned files in Appwrite storage after the DB record is gone).

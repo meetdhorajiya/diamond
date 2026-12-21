@@ -59,10 +59,7 @@ export function Footer() {
 
       <div className="border-t border-border">
         <div className="container-page flex flex-col items-center justify-between gap-2 py-6 text-center text-sm text-muted-foreground sm:flex-row sm:text-left">
-          <p>
-            © {year} {BRAND.name} · Developed by{" "}
-            <span className="font-medium text-foreground">{BRAND.developer}</span>
-          </p>
+          <p>© {year} {BRAND.name}</p>
           <p>Insured vault delivery across India · {BRAND.tagline}</p>
         </div>
       </div>
