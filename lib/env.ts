@@ -33,7 +33,10 @@ export const MOCK_OTP_CODE = "000000";
 // ---- Server-only ------------------------------------------------------------
 export const serverEnv = {
   envVar: ENV_VAR,
-  mongoUri: (process.env.MONGODB_URI ?? "").trim().replace(/^["']|["']$/g, ""),
+  mongoUri: (process.env.MONGODB_URI ?? "")
+    .trim()
+    .replace(/^MONGODB_URI\s*=\s*/i, "")
+    .replace(/^["']|["']$/g, ""),
   cloudinary: {
     cloudName: process.env.CLOUDINARY_CLOUD_NAME ?? "",
     apiKey: process.env.CLOUDINARY_API_KEY ?? "",

@@ -10,7 +10,10 @@ import mongoose from "mongoose";
  * caching, every request would open a new connection and quickly exhaust Atlas
  * M0's connection cap. We memoise the connection promise on `globalThis`.
  */
-const uri = (process.env.MONGODB_URI ?? "").trim().replace(/^["']|["']$/g, "");
+const uri = (process.env.MONGODB_URI ?? "")
+  .trim()
+  .replace(/^MONGODB_URI\s*=\s*/i, "")
+  .replace(/^["']|["']$/g, "");
 
 if (process.platform === "win32" && uri.startsWith("mongodb+srv://")) {
   dns.setServers(["8.8.8.8", "1.1.1.1"]);
@@ -40,7 +43,7 @@ export async function dbConnect(): Promise<typeof mongoose> {
   if (!cached.promise) {
     cached.promise = mongoose.connect(uri, {
       bufferCommands: false,
-      serverSelectionTimeoutMS: 5_000,
+      serverSelectionTimeoutMS: 10_000,
       maxPoolSize: 10,
     });
   }
